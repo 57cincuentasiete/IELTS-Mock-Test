@@ -1,7 +1,7 @@
-// Catalog of Cambridge IELTS 1 to 21 (4 sets of tests per book = 84 test sets).
-// Contents are intentionally left blank until uploaded under data/tests/.
+// Catalog of Cambridge IELTS 4 to 21 (4 sets of tests per book = 72 test sets).
+// Books 1–3 are omitted. Contents stay blank until uploaded under data/tests/.
 
-export const BOOK_MIN = 1;
+export const BOOK_MIN = 4;
 export const BOOK_MAX = 21;
 export const SETS_PER_BOOK = 4;
 

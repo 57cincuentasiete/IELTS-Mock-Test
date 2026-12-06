@@ -2,6 +2,11 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Cambridge 1–3 removed)
+
+- The board lists Cambridge IELTS 4–21 only (72 sets). Books 1, 2, and 3 no
+  longer resolve from the catalogue or from a direct set link.
+
 ## 2026-12-06 — Grok (Exact time on hover)
 
 - The pale-bar clock still reads whole minutes. Pointing at it switches the

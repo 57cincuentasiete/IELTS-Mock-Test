@@ -197,8 +197,8 @@ function getFilteredBooks() {
   return CAMBRIDGE_BOOKS;
 }
 
-const CAT_BOOKS_PER_PAGE = 7; // 21 / 7 = 3 pages
-const TYPE_BOOKS_PER_PAGE = 3; // 21 / 3 = 7 pages
+const CAT_BOOKS_PER_PAGE = 7;
+const TYPE_BOOKS_PER_PAGE = 3;
 
 function renderPaginationHtml(currentPage, totalPages, target) {
   if (totalPages <= 1) return "";
