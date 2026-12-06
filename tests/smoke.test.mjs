@@ -54,8 +54,10 @@ assert.match(html, /src="\.\/assets\/js\/app\.mjs/);
 assert.ok(!/href="\/assets\//.test(html), "Must not use root-absolute /assets/ href");
 assert.ok(!/src="\/assets\//.test(html), "Must not use root-absolute /assets/ src");
 
-// 4. Verify no inline style attributes remain in JS/HTML (CSP-clean)
+// 4. Verify Volume -> Test Set -> Module step-by-step routing and CSP cleanliness
 const appJs = fs.readFileSync(path.join(ROOT, "assets", "js", "app.mjs"), "utf8");
+assert.match(appJs, /#volume\/\$\{book\.bookNumber\}/, "Board must link to #volume/<book>");
+assert.match(appJs, /#set\/\$\{book\.bookNumber\}\/\$\{set\.setNumber\}/, "Volume must link to #set/<book>/<set>");
 assert.ok(!/style="/.test(html), "index.html should be free of inline styles");
 assert.ok(!/style="/.test(appJs), "app.mjs should be free of inline styles");
 

@@ -11,7 +11,7 @@ const hideScreenModal = document.getElementById("hide-screen-modal");
 const helpModal = document.getElementById("help-modal");
 
 const state = {
-  // Board filters
+  // Volume board filters
   searchQuery: "",
   rangeFilter: "all", // "all" | "1-7" | "8-14" | "15-21"
   sortOrder: "asc", // "asc" (1 -> 21) | "desc" (21 -> 1)
@@ -80,12 +80,35 @@ function updateTimerDom() {
   btn.innerHTML = `<span class="coarse">${escapeHtml(t.coarse + pauseTag)}</span><span class="precise">${escapeHtml(t.precise + pauseTag)}</span>`;
 }
 
+function renderStepTrail(activeStep) {
+  const steps = [
+    { num: 1, label: "Choose Volume (Cambridge 1–21)" },
+    { num: 2, label: "Choose Test Set (Tests 1–4)" },
+    { num: 3, label: "Select Module & Start" },
+  ];
+  return `<div class="step-trail" aria-label="Selection progress">
+    ${steps
+      .map(
+        (s) => `<div class="step-item ${s.num === activeStep ? "active" : s.num < activeStep ? "done" : ""}">
+        <span class="step-num">${s.num}</span>
+        <span class="step-label">${escapeHtml(s.label)}</span>
+      </div>`
+      )
+      .join("")}
+  </div>`;
+}
+
 /* ---------- Routing ---------- */
 
 function parseRoute(hash) {
   const clean = (hash || "#board").replace(/^#\/?/, "").trim();
   if (!clean || clean === "board") {
     return { view: "board" };
+  }
+  const volMatch = clean.match(/^volume\/(\d+)$/);
+  if (volMatch) {
+    const book = getBook(volMatch[1]);
+    if (book) return { view: "volume", bookNumber: book.bookNumber };
   }
   const setMatch = clean.match(/^set\/(\d+)\/(\d+)$/);
   if (setMatch) {
@@ -108,7 +131,7 @@ function parseRoute(hash) {
   return { view: "board" };
 }
 
-/* ---------- Board View (Cambridge 1 to 21) ---------- */
+/* ---------- Step 1: Volume Chooser View (#board) ---------- */
 
 function getFilteredBooks() {
   const q = state.searchQuery.trim().toLowerCase();
@@ -117,15 +140,13 @@ function getFilteredBooks() {
     if (state.rangeFilter === "8-14" && (book.bookNumber < 8 || book.bookNumber > 14)) return false;
     if (state.rangeFilter === "15-21" && (book.bookNumber < 15 || book.bookNumber > 21)) return false;
     if (!q) return true;
-    if (
+    return (
       book.title.toLowerCase().includes(q) ||
       book.shortTitle.toLowerCase().includes(q) ||
+      `volume ${book.bookNumber}`.includes(q) ||
       `c${book.bookNumber}`.includes(q) ||
       String(book.bookNumber) === q
-    ) {
-      return true;
-    }
-    return book.sets.some((s) => s.fullTitle.toLowerCase().includes(q) || s.id.includes(q));
+    );
   });
 
   if (state.sortOrder === "desc") {
@@ -134,58 +155,36 @@ function getFilteredBooks() {
   return list;
 }
 
-function renderBooksListHtml() {
+function renderVolumesGridHtml() {
   const books = getFilteredBooks();
   if (books.length === 0) {
-    return `<div class="message info">No Cambridge IELTS books match your filter. <button type="button" class="btn btn-sm btn-outline" data-action="reset-filters">Reset filters</button></div>`;
+    return `<div class="message info">No Cambridge IELTS volumes match your search. <button type="button" class="btn btn-sm btn-outline" data-action="reset-filters">Reset filters</button></div>`;
   }
 
-  return books
-    .map((book) => {
-      const setsHtml = book.sets
-        .map((set) => {
-          const miniBtns = MODULE_ORDER.map((mKey) => {
-            const mod = MODULES[mKey];
-            return `<a class="module-mini-btn" href="#exam/${book.bookNumber}/${set.setNumber}/${mod.key}">
-              <span>${escapeHtml(mod.title)}</span>
-              <span class="mod-time">${escapeHtml(mod.shortTime)}</span>
-            </a>`;
-          }).join("");
-
-          return `<article class="set-card" data-set-id="${escapeHtml(set.id)}">
-            <div>
-              <div class="set-card-top">
-                <h3 class="set-title">${escapeHtml(set.title)}</h3>
-                <span class="set-status-dot">${set.hasContent ? "Ready" : "Blank"}</span>
-              </div>
-              <div class="module-mini-list">
-                ${miniBtns}
-              </div>
-            </div>
-            <a class="btn btn-primary btn-sm set-open-btn" href="#set/${book.bookNumber}/${set.setNumber}">
-              Open ${escapeHtml(set.title)} &rarr;
-            </a>
-          </article>`;
-        })
-        .join("");
-
-      return `<section id="book-${book.bookNumber}" class="book-card" aria-labelledby="book-heading-${book.bookNumber}">
-        <div class="book-card-header">
-          <div class="book-title-wrap">
-            <span class="book-num-badge">BOOK ${book.bookNumber}</span>
-            <h2 id="book-heading-${book.bookNumber}">${escapeHtml(book.title)}</h2>
+  return `<div class="volumes-grid">
+    ${books
+      .map((book) => {
+        const readyCount = book.sets.filter((s) => s.hasContent).length;
+        const statusText = readyCount > 0 ? `${readyCount}/4 Sets Ready` : "Blank (Pending Upload)";
+        return `<a class="volume-card" href="#volume/${book.bookNumber}" aria-label="Open ${escapeHtml(book.title)} (4 test sets)">
+          <div class="volume-card-top">
+            <span class="book-num-badge">VOLUME ${book.bookNumber}</span>
+            <span class="set-status-dot">${escapeHtml(statusText)}</span>
           </div>
-          <div class="book-meta">
-            <span>4 Test Sets (Tests 1–4)</span>
-            <span class="status-badge">Contents Blank &middot; Pending Upload</span>
+          <div class="volume-card-body">
+            <h2 class="volume-title">${escapeHtml(book.title)}</h2>
+            <p class="volume-desc">Contains 4 full IELTS practice test sets (Test 1 – Test 4)</p>
           </div>
-        </div>
-        <div class="sets-grid">
-          ${setsHtml}
-        </div>
-      </section>`;
-    })
-    .join("");
+          <div class="volume-card-footer">
+            <span class="volume-set-pills">
+              <span>T1</span><span>T2</span><span>T3</span><span>T4</span>
+            </span>
+            <span class="volume-cta">Choose Set &rarr;</span>
+          </div>
+        </a>`;
+      })
+      .join("")}
+  </div>`;
 }
 
 function renderBoardView() {
@@ -193,46 +192,43 @@ function renderBoardView() {
   state.exam = null;
   document.body.classList.remove("in-exam");
 
-  const jumpPills = CAMBRIDGE_BOOKS.map(
-    (b) =>
-      `<button type="button" class="jump-pill" data-action="jump-book" data-book="${b.bookNumber}" title="Jump to Cambridge IELTS ${b.bookNumber}">${b.bookNumber}</button>`
-  ).join("");
-
   root.innerHTML = `
     <div class="container board-page">
       <div class="message info" role="status">
-        <strong>Computer-Delivered IELTS Test Board:</strong> Select any book from <strong>Cambridge IELTS 1 to 21</strong> (4 test sets each) to preview the exam interface. Test passages, audio, and questions are currently left blank awaiting upload.
+        <strong>Step 1 — Select a Volume:</strong> Choose a book from <strong>Cambridge IELTS 1 to 21</strong> below to view its 4 sets of tests. Test contents are currently blank placeholders awaiting upload.
       </div>
 
-      <section class="board-hero-card" aria-label="Test directory controls">
+      ${renderStepTrail(1)}
+
+      <section class="board-hero-card" aria-label="Volume directory controls">
         <div class="board-hero-top">
           <div>
-            <h1>Cambridge IELTS 1–21 Mock Tests</h1>
-            <p class="board-subtitle">Official computer-delivered test layout &middot; Listening, Reading, Writing &amp; Speaking</p>
+            <h1>Select a Cambridge IELTS Volume (1–21)</h1>
+            <p class="board-subtitle">Each volume contains 4 complete mock test sets (Listening, Reading, Writing &amp; Speaking)</p>
           </div>
           <div class="board-stats">
-            <span class="stat-chip"><strong>21</strong> Books (C1–C21)</span>
-            <span class="stat-chip"><strong>84</strong> Full Test Sets</span>
-            <span class="stat-chip"><strong>336</strong> Module Sections</span>
+            <span class="stat-chip"><strong>21</strong> Volumes</span>
+            <span class="stat-chip"><strong>4</strong> Sets per Volume</span>
+            <span class="stat-chip"><strong>84</strong> Total Tests</span>
           </div>
         </div>
 
         <div class="board-controls">
           <div class="control-group">
-            <label for="book-search-input">Search:</label>
+            <label for="book-search-input">Find Volume:</label>
             <input
               id="book-search-input"
               class="square-input search-input"
               type="search"
-              placeholder="e.g. Cambridge 18 or c18-t2"
+              placeholder="e.g. 18 or Cambridge 12"
               value="${escapeHtml(state.searchQuery)}"
             >
-            <label for="book-range-select">Books:</label>
+            <label for="book-range-select">Range:</label>
             <select id="book-range-select" class="square-select">
-              <option value="all" ${state.rangeFilter === "all" ? "selected" : ""}>All Books (1–21)</option>
-              <option value="1-7" ${state.rangeFilter === "1-7" ? "selected" : ""}>Cambridge 1–7</option>
-              <option value="8-14" ${state.rangeFilter === "8-14" ? "selected" : ""}>Cambridge 8–14</option>
-              <option value="15-21" ${state.rangeFilter === "15-21" ? "selected" : ""}>Cambridge 15–21</option>
+              <option value="all" ${state.rangeFilter === "all" ? "selected" : ""}>All Volumes (1–21)</option>
+              <option value="1-7" ${state.rangeFilter === "1-7" ? "selected" : ""}>Volumes 1–7</option>
+              <option value="8-14" ${state.rangeFilter === "8-14" ? "selected" : ""}>Volumes 8–14</option>
+              <option value="15-21" ${state.rangeFilter === "15-21" ? "selected" : ""}>Volumes 15–21</option>
             </select>
           </div>
           <div class="control-group">
@@ -245,13 +241,8 @@ function renderBoardView() {
         </div>
       </section>
 
-      <nav class="book-jump-bar" aria-label="Quick jump to Cambridge book">
-        <span class="jump-label">Quick Jump:</span>
-        ${jumpPills}
-      </nav>
-
-      <div id="books-list-container" class="books-list">
-        ${renderBooksListHtml()}
+      <div id="volumes-grid-mount">
+        ${renderVolumesGridHtml()}
       </div>
     </div>
   `;
@@ -259,25 +250,102 @@ function renderBoardView() {
   const searchInput = document.getElementById("book-search-input");
   const rangeSelect = document.getElementById("book-range-select");
   const sortSelect = document.getElementById("book-sort-select");
-  const listContainer = document.getElementById("books-list-container");
+  const gridMount = document.getElementById("volumes-grid-mount");
 
   searchInput.addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
-    listContainer.innerHTML = renderBooksListHtml();
+    gridMount.innerHTML = renderVolumesGridHtml();
   });
 
   rangeSelect.addEventListener("change", (e) => {
     state.rangeFilter = e.target.value;
-    listContainer.innerHTML = renderBooksListHtml();
+    gridMount.innerHTML = renderVolumesGridHtml();
   });
 
   sortSelect.addEventListener("change", (e) => {
     state.sortOrder = e.target.value;
-    listContainer.innerHTML = renderBooksListHtml();
+    gridMount.innerHTML = renderVolumesGridHtml();
   });
 }
 
-/* ---------- Set Overview View (#set/<book>/<test>) ---------- */
+/* ---------- Step 2: Volume Detail — Choose Test Set 1..4 (#volume/<book>) ---------- */
+
+function renderVolumeView(bookNumber) {
+  stopExamTimer();
+  state.exam = null;
+  document.body.classList.remove("in-exam");
+
+  const book = getBook(bookNumber);
+  const prevBook = getBook(bookNumber - 1);
+  const nextBook = getBook(bookNumber + 1);
+
+  const setCards = book.sets
+    .map((set) => {
+      const quickModuleLinks = MODULE_ORDER.map((mKey) => {
+        const mod = MODULES[mKey];
+        return `<a class="module-mini-btn" href="#exam/${book.bookNumber}/${set.setNumber}/${mod.key}">
+          <span>${escapeHtml(mod.title)}</span>
+          <span class="mod-time">${escapeHtml(mod.shortTime)}</span>
+        </a>`;
+      }).join("");
+
+      return `<article class="volume-set-card" data-set-id="${escapeHtml(set.id)}">
+        <div class="volume-set-header">
+          <div>
+            <span class="pane-kicker">${escapeHtml(book.title)}</span>
+            <h2 class="volume-set-title">${escapeHtml(set.title)}</h2>
+          </div>
+          <span class="status-badge">${set.hasContent ? "Ready" : "Blank Template"}</span>
+        </div>
+
+        <p class="board-subtitle">
+          Full computer-delivered mock test set with 4 sections. Contents are currently blank awaiting upload.
+        </p>
+
+        <div class="quick-jump-section">
+          <span class="quick-jump-caption">Direct section launch:</span>
+          <div class="module-mini-list">
+            ${quickModuleLinks}
+          </div>
+        </div>
+
+        <a class="btn btn-primary set-open-btn" href="#set/${book.bookNumber}/${set.setNumber}">
+          Select ${escapeHtml(set.title)} &rarr;
+        </a>
+      </article>`;
+    })
+    .join("");
+
+  root.innerHTML = `
+    <div class="container set-overview-page">
+      <div class="breadcrumb-bar">
+        <a class="btn btn-outline btn-sm" href="#board">&larr; All Volumes (Cambridge 1–21)</a>
+        <div class="vol-adjacent-nav">
+          ${prevBook ? `<a class="btn btn-outline btn-sm" href="#volume/${prevBook.bookNumber}">&larr; Cambridge ${prevBook.bookNumber}</a>` : ""}
+          ${nextBook ? `<a class="btn btn-outline btn-sm" href="#volume/${nextBook.bookNumber}">Cambridge ${nextBook.bookNumber} &rarr;</a>` : ""}
+        </div>
+      </div>
+
+      ${renderStepTrail(2)}
+
+      <section class="set-header-card volume-banner-card">
+        <div class="book-title-wrap">
+          <span class="book-num-badge">VOLUME ${book.bookNumber}</span>
+          <h1>${escapeHtml(book.title)} — Choose a Test Set</h1>
+        </div>
+        <p class="board-subtitle">
+          Select one of the 4 sets of tests in <strong>${escapeHtml(book.title)}</strong> to view its Listening, Reading, Writing, and Speaking modules.
+        </p>
+      </section>
+
+      <div class="volume-sets-grid">
+        ${setCards}
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- Step 3: Set Overview — Choose Module (#set/<book>/<test>) ---------- */
 
 function renderSetOverview(bookNumber, setNumber) {
   stopExamTimer();
@@ -320,9 +388,14 @@ function renderSetOverview(bookNumber, setNumber) {
   root.innerHTML = `
     <div class="container set-overview-page">
       <div class="breadcrumb-bar">
-        <a class="btn btn-outline btn-sm" href="#board">&larr; Back to All Cambridge 1–21 Books</a>
+        <div class="vol-adjacent-nav">
+          <a class="btn btn-outline btn-sm" href="#board">All Volumes (1–21)</a>
+          <a class="btn btn-outline btn-sm" href="#volume/${bookNumber}">&larr; ${escapeHtml(book.title)} (Tests 1–4)</a>
+        </div>
         <span class="status-badge">Set ID: ${escapeHtml(set.id.toUpperCase())}</span>
       </div>
+
+      ${renderStepTrail(3)}
 
       <section class="set-header-card">
         <h1>${escapeHtml(set.fullTitle)}</h1>
@@ -611,8 +684,9 @@ function renderExamView(bookNumber, setNumber, moduleKey) {
           </button>
           <button type="button" class="help-btn" data-action="open-help">Help</button>
           <button type="button" class="help-btn" data-action="open-hide-screen">Hide</button>
-          <a class="help-btn exit-btn" href="#set/${bookNumber}/${setNumber}">Set Overview</a>
-          <a class="help-btn exit-btn" href="#board">All Tests</a>
+          <a class="help-btn exit-btn" href="#set/${bookNumber}/${setNumber}">Test Modules</a>
+          <a class="help-btn exit-btn" href="#volume/${bookNumber}">Volume ${bookNumber}</a>
+          <a class="help-btn exit-btn" href="#board">Volumes</a>
         </div>
       </header>
 
@@ -734,18 +808,6 @@ document.addEventListener("click", (e) => {
   if (!btn) return;
   const action = btn.dataset.action;
 
-  if (action === "jump-book") {
-    const bookNum = Number(btn.dataset.book);
-    if (state.rangeFilter !== "all" || state.searchQuery) {
-      state.rangeFilter = "all";
-      state.searchQuery = "";
-      renderBoardView();
-    }
-    const target = document.getElementById(`book-${bookNum}`);
-    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-    return;
-  }
-
   if (action === "reset-filters") {
     state.searchQuery = "";
     state.rangeFilter = "all";
@@ -861,7 +923,10 @@ document.addEventListener("keydown", (e) => {
 
 function renderRoute() {
   const route = parseRoute(window.location.hash);
-  if (route.view === "set") {
+  window.scrollTo(0, 0);
+  if (route.view === "volume") {
+    renderVolumeView(route.bookNumber);
+  } else if (route.view === "set") {
     renderSetOverview(route.bookNumber, route.setNumber);
   } else if (route.view === "exam") {
     renderExamView(route.bookNumber, route.setNumber, route.moduleKey);
