@@ -13,8 +13,9 @@ Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
   - **Mode 2 — Show by Type:** 4 horizontal type tabs (**Listening**, **Reading**,
     **Writing**, **Speaking**), rendering the selected type's practice test list
     full-width directly below as clean parallel horizontal lines (`Test 1`–`Test 4`).
-- Removed the Filter/Range/Order card and the `1st Level › 2nd Level › 3rd Level`
-  legend bar from `#board` for a cleaner layout.
+- Removed the Filter/Range/Order card, the `1st Level › 2nd Level › 3rd Level`
+  legend bar, and all `"Blank"` / `"Contents Blank"` status badges and placeholder
+  notices across the UI.
 
 ## 2026-12-06 — Antigravity (Volume chooser -> Test Set chooser flow)
 

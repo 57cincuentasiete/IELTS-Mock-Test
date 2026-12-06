@@ -161,7 +161,6 @@ function renderCatalogueTreeHtml() {
                   <div class="tree-level3-info">
                     <span class="tree-mod-tag" data-mod="${escapeHtml(mod.key)}">${escapeHtml(mod.title)}</span>
                     <span class="tree-mod-detail">${escapeHtml(mod.shortTime)} &middot; ${escapeHtml(partSummary)}</span>
-                    <span class="set-status-dot">Blank</span>
                   </div>
                   <a class="btn btn-primary btn-sm" href="#exam/${book.bookNumber}/${set.setNumber}/${mod.key}">
                     Start ${escapeHtml(mod.title)} &rarr;
@@ -189,7 +188,6 @@ function renderCatalogueTreeHtml() {
                   <span class="tree-level2-title">${escapeHtml(set.fullTitle)}</span>
                 </span>
                 <span class="tree-toggle-right">
-                  <span class="set-status-dot">${set.hasContent ? "Ready" : "Blank"}</span>
                   <span class="tree-hint">Listening &middot; Reading &middot; Writing &middot; Speaking</span>
                 </span>
               </button>
@@ -218,7 +216,6 @@ function renderCatalogueTreeHtml() {
           </span>
           <span class="tree-toggle-right">
             <span class="status-badge">4 Test Sets (Test 1–4)</span>
-            <span class="set-status-dot">Contents Blank</span>
           </span>
         </button>
         ${level2Html}
@@ -282,7 +279,6 @@ function renderTypeModeHtml() {
                 <span class="cat-badge">Test ${set.setNumber}</span>
                 <strong class="type-below-test-name">${escapeHtml(activeMod.title)} &mdash; Test ${set.setNumber}</strong>
                 <span class="type-below-test-meta">${escapeHtml(book.shortTitle)} &middot; ${escapeHtml(partSummary)}</span>
-                <span class="set-status-dot">Blank</span>
               </div>
               <span class="type-below-start">Start &rarr;</span>
             </a>`
@@ -309,9 +305,8 @@ function renderTypeModeHtml() {
         <header class="type-below-header">
           <div>
             <h2>${escapeHtml(activeMod.title)} Practice Tests</h2>
-            <p>${totalTestsShown} ${escapeHtml(activeMod.title)} tests shown below (${escapeHtml(activeMod.shortTime)} &middot; ${escapeHtml(partSummary)})</p>
+            <p>${totalTestsShown} ${escapeHtml(activeMod.title)} tests (${escapeHtml(activeMod.shortTime)} &middot; ${escapeHtml(partSummary)})</p>
           </div>
-          <span class="status-badge">Contents Blank &middot; Pending Upload</span>
         </header>
         <div class="type-below-list">
           ${bookRows}
@@ -402,7 +397,6 @@ function renderSetOverview(bookNumber, setNumber) {
           <h2>${escapeHtml(mod.title)}</h2>
           <span class="module-duration">${escapeHtml(mod.shortTime)}</span>
         </div>
-        <p class="board-subtitle">Status: Blank template (content not uploaded yet)</p>
         <ul class="module-parts-summary">
           ${partLines}
         </ul>
@@ -429,7 +423,7 @@ function renderSetOverview(bookNumber, setNumber) {
       <section class="set-header-card">
         <h1>${escapeHtml(set.fullTitle)}</h1>
         <p class="board-subtitle">
-          Choose a test section below to enter the computer-delivered exam room. Passages, audio files, and questions are currently blank placeholders awaiting upload at <code>${escapeHtml(set.contentPath)}</code>.
+          Choose a test section below to enter the computer-delivered exam room.
         </p>
         <div class="set-switcher-pills" aria-label="Switch test set in ${escapeHtml(book.title)}">
           ${setSwitcher}
@@ -479,14 +473,6 @@ function renderExamWorkspaceHtml() {
   const mod = MODULES[moduleKey];
   const part = mod.parts.find((p) => p.index === partIndex) || mod.parts[0];
 
-  const renderBlankBox = (heading, detail) => `
-    <div class="blank-placeholder-box">
-      <h3>${escapeHtml(heading)}</h3>
-      <p>${escapeHtml(detail)}</p>
-      <p>Upload source path: <code>${escapeHtml(set.contentPath)}</code></p>
-    </div>
-  `;
-
   if (moduleKey === "reading") {
     const slots = [];
     for (let q = part.range[0]; q <= part.range[1]; q++) {
@@ -495,7 +481,7 @@ function renderExamWorkspaceHtml() {
         <div id="q-slot-${q}" class="question-slot ${q === currentQuestion ? "active" : ""}" data-q="${q}">
           <div class="q-left">
             <span class="q-badge">${q}</span>
-            <span class="q-placeholder-label">Question ${q} — blank slot (pending content upload)</span>
+            <span class="q-placeholder-label">Question ${q}</span>
           </div>
           <input
             type="text"
@@ -514,14 +500,10 @@ function renderExamWorkspaceHtml() {
         <section class="exam-pane" aria-label="Reading passage">
           <p class="pane-kicker">${escapeHtml(set.fullTitle)} &middot; Reading Passage ${part.index}</p>
           <h2 class="pane-title">Reading Passage ${part.index}</h2>
-          ${renderBlankBox(
-            "Passage text not uploaded yet",
-            `This pane will display Reading Passage ${part.index} for Cambridge IELTS ${bookNumber}, Test ${setNumber} once test content is uploaded.`
-          )}
         </section>
         <section class="exam-pane" aria-label="Reading questions">
           <p class="pane-kicker">Questions ${part.range[0]}–${part.range[1]}</p>
-          <h2 class="pane-title">Answer Sheet (${part.label})</h2>
+          <h2 class="pane-title">Questions ${part.range[0]}–${part.range[1]}</h2>
           <div class="questions-list">
             ${slots.join("")}
           </div>
@@ -538,10 +520,6 @@ function renderExamWorkspaceHtml() {
         <section class="exam-pane" aria-label="Writing task prompt">
           <p class="pane-kicker">${escapeHtml(set.fullTitle)} &middot; Writing Task ${part.index}</p>
           <h2 class="pane-title">Writing Task ${part.index}</h2>
-          ${renderBlankBox(
-            `Writing Task ${part.index} prompt not uploaded yet`,
-            `Minimum word requirement: ${part.minWords} words. Visual chart/diagram or essay prompt for Cambridge ${bookNumber} Test ${setNumber} will appear here.`
-          )}
         </section>
         <section class="exam-pane" aria-label="Writing response editor">
           <div class="writing-editor-wrap">
@@ -554,7 +532,7 @@ function renderExamWorkspaceHtml() {
             >${escapeHtml(draft)}</textarea>
             <div class="word-count-bar">
               <span id="writing-word-count">Words: ${words}</span>
-              <span class="q-placeholder-label">Target: at least ${part.minWords} words</span>
+              <span class="q-placeholder-label">Minimum ${part.minWords} words</span>
             </div>
           </div>
         </section>
@@ -568,10 +546,6 @@ function renderExamWorkspaceHtml() {
         <section class="exam-pane" aria-label="Speaking prompt">
           <p class="pane-kicker">${escapeHtml(set.fullTitle)} &middot; Speaking ${part.label}</p>
           <h2 class="pane-title">${escapeHtml(part.instruction)}</h2>
-          ${renderBlankBox(
-            `Speaking ${part.label} questions not uploaded yet`,
-            `Examiner prompts and cue card topics for Cambridge IELTS ${bookNumber}, Test ${setNumber} (${part.label}) will appear here.`
-          )}
         </section>
       </div>
     `;
@@ -585,7 +559,7 @@ function renderExamWorkspaceHtml() {
       <div id="q-slot-${q}" class="question-slot ${q === currentQuestion ? "active" : ""}" data-q="${q}">
         <div class="q-left">
           <span class="q-badge">${q}</span>
-          <span class="q-placeholder-label">Question ${q} — blank slot (pending audio &amp; question upload)</span>
+          <span class="q-placeholder-label">Question ${q}</span>
         </div>
         <input
           type="text"
@@ -604,10 +578,6 @@ function renderExamWorkspaceHtml() {
       <section class="exam-pane" aria-label="Listening questions">
         <p class="pane-kicker">${escapeHtml(set.fullTitle)} &middot; Listening ${part.label}</p>
         <h2 class="pane-title">Questions ${part.range[0]}–${part.range[1]}</h2>
-        ${renderBlankBox(
-          `Listening ${part.label} audio & questions not uploaded yet`,
-          `Audio recording and question prompts for Cambridge IELTS ${bookNumber}, Test ${setNumber} (${part.label}) will be loaded here.`
-        )}
         <div class="questions-list">
           ${listeningSlots.join("")}
         </div>
@@ -677,8 +647,8 @@ function renderExamView(bookNumber, setNumber, moduleKey) {
 
   const audioBar =
     moduleKey === "listening"
-      ? `<div class="audio-controls" title="Audio not uploaded yet">
-          <span>Audio: Empty</span>
+      ? `<div class="audio-controls">
+          <span>Audio</span>
           <div class="seek-track" aria-hidden="true"><div class="seek-fill"></div></div>
           <input type="range" class="volume-slider" min="0" max="100" value="80" aria-label="Volume">
         </div>`
@@ -728,7 +698,6 @@ function renderExamView(bookNumber, setNumber, moduleKey) {
           <strong>${escapeHtml(part.label)}</strong>
           <span class="part-banner-sub">${escapeHtml(part.instruction)}</span>
         </div>
-        <span class="part-banner-sub">Blank Template</span>
       </div>
 
       <div id="exam-workspace-mount" class="exam-workspace-mount">
