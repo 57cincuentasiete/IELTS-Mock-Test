@@ -29,6 +29,11 @@ Worker (`IELTS_ORIGIN`).
 - `data/tests/` — target directory for uploaded test content
   (`data/tests/cambridge-<1..21>/test-<1..4>.json`).
 - `scripts/dev-server.mjs` — local preview server (`npm run dev` on `:8788`).
+  The same server answers `/api/questions`, `/api/answers`, and `/api/recordings`
+  from `.data/library` (not committed).
+- `functions/` — Cloudflare Pages Function for that API. Questions and answer
+  documents use D1 (`CONTENT_DB`); recording bytes use R2 (`RECORDINGS`).
+- `storage/schema.sql` — D1 schema. It must match `functions/lib/schema.mjs`.
 - `tests/smoke.test.mjs` — automated integrity checks (`npm test`).
 
 ## Working alongside other agents
