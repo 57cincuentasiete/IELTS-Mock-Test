@@ -1,4 +1,5 @@
-// Speaking room: interview prompts, cue card, preparation clock, and local recording.
+// Speaking room: pale bar, part card, prompts, and a local recording control.
+import { renderListeningFooterHtml } from "./listening.mjs";
 
 function esc(value) {
   return String(value)
@@ -8,6 +9,11 @@ function esc(value) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+const WIFI = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 18a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4.2-2.4 1.4 1.4a4 4 0 0 1 5.6 0l1.4-1.4a6 6 0 0 0-8.4 0zM4.9 12.7l1.4 1.4a8 8 0 0 1 11.4 0l1.4-1.4a10 10 0 0 0-14.2 0zM2 9.8l1.4 1.4a12 12 0 0 1 17.2 0L22 9.8A14 14 0 0 0 2 9.8z"/></svg>`;
+const BELL = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 1 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>`;
+const MENU = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>`;
+const PENCIL = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>`;
 
 let clockTimer = null;
 let recorder = null;
@@ -79,9 +85,8 @@ export function renderSpeakingWorkspaceHtml(exam, part) {
   }
 
   return `
-    <div class="exam-workspace single">
+    <div class="exam-workspace single gel-speaking">
       <section class="exam-pane speaking-pane" aria-label="Speaking prompt">
-        <h2 class="pane-title">${esc(part.label)}</h2>
         ${body}
         <div class="speak-record">
           <button type="button" id="speak-record-btn" class="btn btn-primary">Record answer</button>
@@ -89,6 +94,47 @@ export function renderSpeakingWorkspaceHtml(exam, part) {
           <audio id="speak-playback" controls hidden></audio>
         </div>
       </section>
+    </div>
+  `;
+}
+
+function cardInstruction(part) {
+  if (part.index === 2) return "You have 1 minute to prepare and should speak for 1 to 2 minutes.";
+  if (part.index === 3) return "This part takes about 4 to 5 minutes. Discuss the topic in more detail.";
+  return "This part takes about 4 to 5 minutes. Answer questions about yourself and familiar topics.";
+}
+
+export function renderSpeakingRoomHtml({ exam, part, parts, candidateName, backHash }) {
+  const menu = (parts || [])
+    .map(
+      (item) =>
+        `<button type="button" class="gel-menu-item ${item.index === part.index ? "current" : ""}" data-action="goto-part" data-part="${item.index}">${esc(item.label)}</button>`
+    )
+    .join("");
+  return `
+    <div class="exam-shell gel-room">
+      <header class="gel-top">
+        <div class="gel-ident">
+          <div class="gel-name">${esc(candidateName)}</div>
+          <div id="gel-time" class="gel-time">14 minutes remaining</div>
+        </div>
+        <div class="gel-tools">
+          <button type="button" class="gel-finish" data-action="finish-test" data-href="${esc(backHash)}">Finish test</button>
+          <span class="gel-icon-btn" aria-hidden="true">${WIFI}</span>
+          <button type="button" class="gel-icon-btn" data-action="open-help" aria-label="Help">${BELL}</button>
+          <button type="button" class="gel-icon-btn" data-action="toggle-part-menu" aria-label="Parts">${MENU}</button>
+          <button type="button" class="gel-icon-btn" aria-label="Notes">${PENCIL}</button>
+          <div id="gel-part-menu" class="gel-menu" hidden>${menu}</div>
+        </div>
+      </header>
+      <div class="gel-reading-body">
+        <section class="gel-part-card">
+          <h1>${esc(part.label)}</h1>
+          <p>${esc(cardInstruction(part))}</p>
+        </section>
+        ${renderSpeakingWorkspaceHtml(exam, part)}
+      </div>
+      ${renderListeningFooterHtml(exam, parts)}
     </div>
   `;
 }

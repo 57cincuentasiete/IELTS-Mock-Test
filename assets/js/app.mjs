@@ -22,7 +22,7 @@ import {
   closeListeningUi,
 } from "./listening.mjs";
 import { renderWritingWorkspaceHtml, renderWritingRoomHtml, bindWritingEditor } from "./writing.mjs";
-import { renderSpeakingWorkspaceHtml, bindSpeakingRoom, closeSpeakingUi } from "./speaking.mjs";
+import { renderSpeakingWorkspaceHtml, renderSpeakingRoomHtml, bindSpeakingRoom, closeSpeakingUi } from "./speaking.mjs";
 import { renderPrepHtml, bindPrep, closePrepUi } from "./prep.mjs";
 import { bindSplit } from "./split.mjs";
 
@@ -660,6 +660,21 @@ function renderExamView(bookNumber, setNumber, moduleKey, content = null) {
   if (moduleKey === "writing") {
     const candidateName = `Cambridge ${bookNumber} Test ${setNumber}`;
     root.innerHTML = renderWritingRoomHtml({
+      exam: state.exam,
+      part,
+      parts: mod.parts,
+      candidateName,
+      backHash: backBoardHash,
+    });
+    bindExamEvents();
+    startExamTimer();
+    updateTimerDom();
+    return;
+  }
+
+  if (moduleKey === "speaking") {
+    const candidateName = `Cambridge ${bookNumber} Test ${setNumber}`;
+    root.innerHTML = renderSpeakingRoomHtml({
       exam: state.exam,
       part,
       parts: mod.parts,
