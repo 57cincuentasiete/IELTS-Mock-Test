@@ -56,8 +56,8 @@ assert.ok(!/src="\/assets\//.test(html), "Must not use root-absolute /assets/ sr
 
 // 4. Verify parallel Mode 1 (3-level nested catalogue) & Mode 2 (4 type tabs + list below) and CSP cleanliness
 const appJs = fs.readFileSync(path.join(ROOT, "assets", "js", "app.mjs"), "utf8");
-assert.match(appJs, /Mode 1: Show by Catalogue/, "Main page must include Mode 1");
-assert.match(appJs, /Mode 2: Show by Type/, "Main page must include Mode 2");
+assert.match(appJs, /Show by Catalogue/, "Main page must include Show by Catalogue mode");
+assert.match(appJs, /Show by Type/, "Main page must include Show by Type mode");
 assert.match(appJs, /toggle-tree-book/, "Mode 1 must expand 1st-level catalogue (Cambridge 1-21)");
 assert.match(appJs, /toggle-tree-set/, "Mode 1 must expand 2nd-level catalogue (Test 1-4) into 3rd-level modules");
 assert.match(appJs, /select-type-tab/, "Mode 2 must provide 4 type tabs (Listening, Reading, Writing, Speaking)");

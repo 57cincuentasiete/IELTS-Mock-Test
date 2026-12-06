@@ -14,8 +14,9 @@ Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
     **Writing**, **Speaking**), rendering the selected type's practice test list
     full-width directly below as clean parallel horizontal lines (`Test 1`–`Test 4`).
 - Removed the Filter/Range/Order card, the `1st Level › 2nd Level › 3rd Level`
-  legend bar, and all `"Blank"` / `"Contents Blank"` status badges and placeholder
-  notices across the UI.
+  legend bar, all `"Blank"` / `"Contents Blank"` badges, and redundant repeated
+  labels (`CAMBRIDGE X`, repeated `Cambridge X · Part 1 · Part 2...`, repeated
+  module/test names) across Mode 1 and Mode 2.
 
 ## 2026-12-06 — Antigravity (Volume chooser -> Test Set chooser flow)
 

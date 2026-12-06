@@ -156,14 +156,10 @@ function renderCatalogueTreeHtml() {
             if (setOpen) {
               const modNodes = MODULE_ORDER.map((mKey) => {
                 const mod = MODULES[mKey];
-                const partSummary = mod.parts.map((p) => p.label).join(" · ");
                 return `<div class="tree-level3-item" data-mod="${escapeHtml(mod.key)}">
-                  <div class="tree-level3-info">
-                    <span class="tree-mod-tag" data-mod="${escapeHtml(mod.key)}">${escapeHtml(mod.title)}</span>
-                    <span class="tree-mod-detail">${escapeHtml(mod.shortTime)} &middot; ${escapeHtml(partSummary)}</span>
-                  </div>
+                  <span class="tree-mod-tag" data-mod="${escapeHtml(mod.key)}">${escapeHtml(mod.title)}</span>
                   <a class="btn btn-primary btn-sm" href="#exam/${book.bookNumber}/${set.setNumber}/${mod.key}">
-                    Start ${escapeHtml(mod.title)} &rarr;
+                    Start &rarr;
                   </a>
                 </div>`;
               }).join("");
@@ -184,11 +180,7 @@ function renderCatalogueTreeHtml() {
               >
                 <span class="tree-toggle-left">
                   <span class="tree-arrow" aria-hidden="true">${setOpen ? "&#9662;" : "&#9656;"}</span>
-                  <span class="cat-badge">Test ${set.setNumber}</span>
-                  <span class="tree-level2-title">${escapeHtml(set.fullTitle)}</span>
-                </span>
-                <span class="tree-toggle-right">
-                  <span class="tree-hint">Listening &middot; Reading &middot; Writing &middot; Speaking</span>
+                  <span class="tree-level2-title">${escapeHtml(set.title)}</span>
                 </span>
               </button>
               ${level3Html}
@@ -211,11 +203,7 @@ function renderCatalogueTreeHtml() {
         >
           <span class="tree-toggle-left">
             <span class="tree-arrow" aria-hidden="true">${bookOpen ? "&#9662;" : "&#9656;"}</span>
-            <span class="book-num-badge">CAMBRIDGE ${book.bookNumber}</span>
             <span class="tree-level1-title">${escapeHtml(book.title)}</span>
-          </span>
-          <span class="tree-toggle-right">
-            <span class="status-badge">4 Test Sets (Test 1–4)</span>
           </span>
         </button>
         ${level2Html}
@@ -237,13 +225,11 @@ function renderCatalogueTreeHtml() {
 function renderTypeModeHtml() {
   const books = getFilteredBooks();
   const activeMod = MODULES[state.selectedType] || MODULES.listening;
-  const totalTestsShown = books.length * 4;
 
   // Top bar of 4 Type selectors (Listening, Reading, Writing, Speaking)
   const typeTabsHtml = MODULE_ORDER.map((mKey) => {
     const mod = MODULES[mKey];
     const isActive = mod.key === activeMod.key;
-    const partCount = mod.parts.length;
     return `<button
       type="button"
       role="tab"
@@ -253,67 +239,43 @@ function renderTypeModeHtml() {
       data-action="select-type-tab"
       data-type="${escapeHtml(mod.key)}"
     >
-      <div class="type-selector-top">
-        <span class="type-selector-title">${escapeHtml(mod.title)}</span>
-        <span class="module-duration">${escapeHtml(mod.shortTime)}</span>
-      </div>
-      <span class="type-selector-meta">84 Tests (C1–C21) &middot; ${partCount} Parts</span>
+      <span class="type-selector-title">${escapeHtml(mod.title)}</span>
     </button>`;
   }).join("");
 
   // Selected type's list shown below
-  let listBelowHtml = "";
-  if (books.length === 0) {
-    listBelowHtml = `<div class="message info">No Cambridge IELTS ${escapeHtml(activeMod.title)} tests match your filter. <button type="button" class="btn btn-sm btn-outline" data-action="reset-filters">Reset filters</button></div>`;
-  } else {
-    const partSummary = activeMod.parts.map((p) => p.label).join(" · ");
-    const bookRows = books
-      .map((book) => {
-        const testLines = book.sets
-          .map(
-            (set) => `<a
-              class="type-below-test-line"
-              href="#exam/${book.bookNumber}/${set.setNumber}/${activeMod.key}"
-            >
-              <div class="type-below-test-left">
-                <span class="cat-badge">Test ${set.setNumber}</span>
-                <strong class="type-below-test-name">${escapeHtml(activeMod.title)} &mdash; Test ${set.setNumber}</strong>
-                <span class="type-below-test-meta">${escapeHtml(book.shortTitle)} &middot; ${escapeHtml(partSummary)}</span>
-              </div>
-              <span class="type-below-start">Start &rarr;</span>
-            </a>`
-          )
-          .join("");
+  const bookRows = books
+    .map((book) => {
+      const testLines = book.sets
+        .map(
+          (set) => `<a
+            class="type-below-test-line"
+            href="#exam/${book.bookNumber}/${set.setNumber}/${activeMod.key}"
+          >
+            <strong class="type-below-test-name">${escapeHtml(set.title)}</strong>
+            <span class="type-below-start">Start &rarr;</span>
+          </a>`
+        )
+        .join("");
 
-        return `<article class="type-below-book-row">
-          <div class="type-below-book-head">
-            <div class="book-title-wrap">
-              <span class="book-num-badge">CAMBRIDGE ${book.bookNumber}</span>
-              <h3>${escapeHtml(book.title)} &mdash; ${escapeHtml(activeMod.title)}</h3>
-            </div>
-            <span class="set-status-dot">4 ${escapeHtml(activeMod.title)} Sets</span>
-          </div>
-          <div class="type-below-tests-lines">
-            ${testLines}
-          </div>
-        </article>`;
-      })
-      .join("");
-
-    listBelowHtml = `
-      <section class="type-below-panel" data-mod="${escapeHtml(activeMod.key)}" aria-label="${escapeHtml(activeMod.title)} test list">
-        <header class="type-below-header">
-          <div>
-            <h2>${escapeHtml(activeMod.title)} Practice Tests</h2>
-            <p>${totalTestsShown} ${escapeHtml(activeMod.title)} tests (${escapeHtml(activeMod.shortTime)} &middot; ${escapeHtml(partSummary)})</p>
-          </div>
-        </header>
-        <div class="type-below-list">
-          ${bookRows}
+      return `<article class="type-below-book-row">
+        <div class="type-below-book-head">
+          <h3>${escapeHtml(book.title)}</h3>
         </div>
-      </section>
-    `;
-  }
+        <div class="type-below-tests-lines">
+          ${testLines}
+        </div>
+      </article>`;
+    })
+    .join("");
+
+  const listBelowHtml = `
+    <section class="type-below-panel" data-mod="${escapeHtml(activeMod.key)}" aria-label="${escapeHtml(activeMod.title)} test list">
+      <div class="type-below-list">
+        ${bookRows}
+      </div>
+    </section>
+  `;
 
   return `
     <section class="type-mode-section" aria-label="Show by type">
@@ -348,8 +310,7 @@ function renderBoardView() {
           data-action="switch-mode"
           data-mode="catalogue"
         >
-          <span class="parallel-mode-title">Mode 1: Show by Catalogue</span>
-          <span class="parallel-mode-sub">Cambridge 1–21 &rsaquo; Test 1–4 &rsaquo; Listening / Reading / Writing / Speaking</span>
+          <span class="parallel-mode-title">Show by Catalogue</span>
         </button>
         <button
           type="button"
@@ -359,8 +320,7 @@ function renderBoardView() {
           data-action="switch-mode"
           data-mode="type"
         >
-          <span class="parallel-mode-title">Mode 2: Show by Type</span>
-          <span class="parallel-mode-sub">4 Lists: Listening, Reading, Writing &amp; Speaking (shown below)</span>
+          <span class="parallel-mode-title">Show by Type</span>
         </button>
       </nav>
 
