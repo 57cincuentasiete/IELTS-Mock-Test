@@ -241,16 +241,16 @@ function getFilteredBooks() {
 
 function renderSequenceButtonHtml() {
   const ascending = state.sortOrder !== "desc";
-  const direction = ascending ? "4 &rarr; 21" : "21 &rarr; 4";
+  const text = ascending ? "Ascending" : "Descending";
   const label = ascending
-    ? "Sequence, Cambridge 4 through 21. Switch to 21 through 4."
-    : "Sequence, Cambridge 21 through 4. Switch to 4 through 21.";
+    ? "Ascending. Cambridge 4 through 21. Switch to descending."
+    : "Descending. Cambridge 21 through 4. Switch to ascending.";
   return `<button
         type="button"
         class="page-btn page-nav-btn sequence-btn"
         data-action="toggle-sequence"
         aria-label="${label}"
-      >Sequence ${direction}</button>`;
+      >${text}</button>`;
 }
 
 const CAT_BOOKS_PER_PAGE = 7;

@@ -2,6 +2,12 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Order button labels)
+
+- The book-order button reads **Ascending** when the catalogue runs Cambridge
+  4 through 21, and **Descending** when it runs 21 through 4. It still toggles
+  that order and keeps the choice for the browser session.
+
 ## 2026-12-06 — Grok (Pages production config)
 
 - `wrangler.jsonc` no longer sets `observability`. Cloudflare Pages rejects

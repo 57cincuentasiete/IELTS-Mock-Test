@@ -70,8 +70,8 @@ assert.match(appJs, /pagination-bar/, "Lists must include bottom pagination cont
 assert.match(appJs, /data-action="toggle-sequence"/, "Board pager must include a sequence control");
 assert.match(appJs, /ielts-board-sequence/, "Sequence choice must be stored for the session");
 assert.match(appJs, /sessionStorage/, "Sequence choice must be remembered for the session");
-assert.match(appJs, /4 &rarr; 21/, "Ascending sequence runs Cambridge 4 through 21");
-assert.match(appJs, /21 &rarr; 4/, "Descending sequence runs Cambridge 21 through 4");
+assert.match(appJs, /"Ascending"/, "Ascending order is labelled Ascending");
+assert.match(appJs, /"Descending"/, "Descending order is labelled Descending");
 assert.ok(!/style="/.test(html), "index.html should be free of inline styles");
 assert.ok(!/style="/.test(appJs), "app.mjs should be free of inline styles");
 
