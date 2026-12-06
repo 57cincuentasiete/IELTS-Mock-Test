@@ -24,6 +24,7 @@ import {
 import { renderWritingWorkspaceHtml, renderWritingRoomHtml, bindWritingEditor } from "./writing.mjs";
 import { renderSpeakingWorkspaceHtml, renderSpeakingRoomHtml, bindSpeakingRoom, closeSpeakingUi } from "./speaking.mjs";
 import { renderPrepHtml, bindPrep, closePrepUi } from "./prep.mjs";
+import { renderLibraryEntranceHtml, renderLibraryHtml } from "./library.mjs";
 import { bindSplit } from "./split.mjs";
 
 function resolveSet(bookNumber, setNumber) {
@@ -176,6 +177,9 @@ function parseRoute(hash) {
   const typeMatch = clean.match(/^board\/type\/([a-z]+)$/);
   if (typeMatch && MODULES[typeMatch[1]]) {
     return { view: "board", mode: "type", typeKey: typeMatch[1] };
+  }
+  if (clean === "library") {
+    return { view: "library" };
   }
   const prepMatch = clean.match(/^prep\/(\d+)\/(\d+)\/([a-z]+)$/);
   if (prepMatch && MODULES[prepMatch[3]]) {
@@ -455,6 +459,7 @@ function renderBoardView() {
 
   root.innerHTML = `
     <div class="container board-page">
+      ${renderLibraryEntranceHtml()}
       <!-- Two Parallel Modes Bar -->
       <nav class="parallel-modes-bar" role="tablist" aria-label="Browse mode">
         <button
@@ -596,6 +601,15 @@ function renderExamWorkspaceHtml() {
   if (moduleKey === "writing") return renderWritingWorkspaceHtml(state.exam, part);
   if (moduleKey === "speaking") return renderSpeakingWorkspaceHtml(state.exam, part);
   return "";
+}
+
+function renderLibraryView() {
+  stopExamTimer();
+  state.exam = null;
+  document.body.classList.remove("in-exam");
+  const backHash =
+    state.boardMode === "type" ? `#board/type/${state.selectedType}` : "#board/catalogue";
+  root.innerHTML = renderLibraryHtml({ backHash });
 }
 
 function renderPrepView(bookNumber, setNumber, moduleKey) {
@@ -1198,6 +1212,9 @@ async function renderRoute() {
   if (route.view === "set") {
     window.scrollTo(0, 0);
     renderSetOverview(route.bookNumber, route.setNumber);
+  } else if (route.view === "library") {
+    window.scrollTo(0, 0);
+    renderLibraryView();
   } else if (route.view === "prep") {
     window.scrollTo(0, 0);
     renderPrepView(route.bookNumber, route.setNumber, route.moduleKey);

@@ -261,4 +261,30 @@ assert.match(speakingRoom, /This part takes about 4 to 5 minutes\. Answer questi
 assert.match(speakingRoom, /0 of 1/);
 assert.ok(!/style="/.test(speakingRoom), "Speaking room stays free of inline styles");
 
+// 7. Resource library entrance and empty shelves (no stored materials)
+const libraryJs = fs.readFileSync(path.join(ROOT, "assets", "js", "library.mjs"), "utf8");
+assert.ok(!/style="/.test(libraryJs), "library.mjs should be free of inline styles");
+const { renderLibraryEntranceHtml, renderLibraryHtml } = await import("../assets/js/library.mjs");
+const entrance = renderLibraryEntranceHtml();
+assert.match(entrance, /href="#library"/, "The board entrance must open the resource library");
+assert.match(entrance, /Resource library/);
+assert.match(entrance, /Questions, recordings, and answers/);
+assert.ok(!/style="/.test(entrance), "Library entrance stays free of inline styles");
+assert.ok(!/Cambridge/i.test(entrance), "The library entrance must not carry Cambridge IELTS text");
+const libraryPage = renderLibraryHtml({ backHash: "#board/catalogue" });
+assert.match(libraryPage, /Resource library/);
+assert.match(libraryPage, /data-kind="questions"/);
+assert.match(libraryPage, /data-kind="recordings"/);
+assert.match(libraryPage, /data-kind="answers"/);
+assert.match(libraryPage, /No questions yet\./);
+assert.match(libraryPage, /No recordings yet\./);
+assert.match(libraryPage, /No answers yet\./);
+assert.match(libraryPage, /href="#board\/catalogue"/);
+assert.ok(!/style="/.test(libraryPage), "Library page stays free of inline styles");
+assert.ok(!/Cambridge/i.test(libraryPage), "The library page must not carry Cambridge IELTS text");
+assert.match(appJs, /view: "library"/, "The router must open the resource library");
+assert.match(appJs, /renderLibraryEntranceHtml\(\)/, "The main board must render the library entrance");
+assert.match(appJs, /renderLibraryView\(\)/, "The library route must render the library page");
+assert.match(html, /href="#library"/, "The shell must link to the resource library");
+
 console.log("PASS  Cambridge 4-21 catalog (72 blank sets), modules, relative paths & CSP checks");
