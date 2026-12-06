@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 380" role="img" aria-labelledby="chartTitle chartDesc">
+  <title id="chartTitle">Library visits in one week</title>
+  <desc id="chartDesc">Bar chart of daily library visits: Mon 40, Tue 55, Wed 48, Thu 62, Fri 70, Sat 120, Sun 90.</desc>
+  <rect width="680" height="380" fill="#ffffff"/>
+  <text x="340" y="32" text-anchor="middle" font-family="Georgia, serif" font-size="18" fill="#222">Visits to a neighbourhood library</text>
+  <line x1="70" y1="60" x2="70" y2="300" stroke="#414042" stroke-width="1.5"/>
+  <line x1="70" y1="300" x2="640" y2="300" stroke="#414042" stroke-width="1.5"/>
+  <g font-family="Georgia, serif" font-size="12" fill="#414042">
+    <text x="62" y="304" text-anchor="end">0</text>
+    <text x="62" y="244" text-anchor="end">40</text>
+    <text x="62" y="184" text-anchor="end">80</text>
+    <text x="62" y="124" text-anchor="end">120</text>
+  </g>
+  <g fill="#5b7c8d">
+    <rect x="100" y="220" width="48" height="80"/>
+    <rect x="176" y="190" width="48" height="110"/>
+    <rect x="252" y="204" width="48" height="96"/>
+    <rect x="328" y="176" width="48" height="124"/>
+    <rect x="404" y="160" width="48" height="140"/>
+    <rect x="480" y="60" width="48" height="240"/>
+    <rect x="556" y="120" width="48" height="180"/>
+  </g>
+  <g font-family="Georgia, serif" font-size="13" fill="#222" text-anchor="middle">
+    <text x="124" y="322">Mon</text>
+    <text x="200" y="322">Tue</text>
+    <text x="276" y="322">Wed</text>
+    <text x="352" y="322">Thu</text>
+    <text x="428" y="322">Fri</text>
+    <text x="504" y="322">Sat</text>
+    <text x="580" y="322">Sun</text>
+  </g>
+</svg>

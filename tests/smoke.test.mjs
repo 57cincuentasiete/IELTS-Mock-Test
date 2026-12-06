@@ -102,4 +102,91 @@ assert.match(part3Q, /id="q-slot-40"/, "Questions without content must still ren
 const blank = renderReadingWorkspaceHtml({ ...exam, content: null }, part1);
 assert.match(blank, /id="q-slot-13"/, "Reading without content must still render question slots");
 
+// 6. Preparation screen and Listening / Writing / Speaking rooms
+const prepJs = fs.readFileSync(path.join(ROOT, "assets", "js", "prep.mjs"), "utf8");
+const listeningJs = fs.readFileSync(path.join(ROOT, "assets", "js", "listening.mjs"), "utf8");
+const writingJs = fs.readFileSync(path.join(ROOT, "assets", "js", "writing.mjs"), "utf8");
+const speakingJs = fs.readFileSync(path.join(ROOT, "assets", "js", "speaking.mjs"), "utf8");
+for (const source of [prepJs, listeningJs, writingJs, speakingJs]) {
+  assert.ok(!/style="/.test(source), "New modules must stay free of inline style attributes");
+}
+assert.match(appJs, /#prep\//, "Start links must open the preparation screen");
+assert.match(appJs, /Practice sample/, "The board must offer the practice sample");
+assert.match(html, /Test preparation/, "Help must describe the preparation screen");
+
+const { renderPrepHtml } = await import("../assets/js/prep.mjs");
+const { renderListeningWorkspaceHtml } = await import("../assets/js/listening.mjs");
+const { renderWritingWorkspaceHtml } = await import("../assets/js/writing.mjs");
+const { renderSpeakingWorkspaceHtml } = await import("../assets/js/speaking.mjs");
+
+const listeningSample = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "data", "tests", "sample", "listening.json"), "utf8")
+);
+const writingSample = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "data", "tests", "sample", "writing.json"), "utf8")
+);
+const speakingSample = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "data", "tests", "sample", "speaking.json"), "utf8")
+);
+assert.equal(listeningSample.module, "listening");
+assert.equal(listeningSample.parts.length, 4);
+assert.equal(writingSample.tasks.length, 2);
+assert.equal(speakingSample.parts.length, 3);
+
+const prepHtml = renderPrepHtml({
+  set: { fullTitle: "Cambridge IELTS 1 — Test 1" },
+  mod: MODULES.listening,
+  moduleKey: "listening",
+  startHash: "#exam/1/1/listening",
+  backHash: "#set/1/1",
+});
+assert.match(prepHtml, /Headphone check/, "Listening preparation must include a headphone check");
+assert.match(prepHtml, /id="prep-confirm"/, "Preparation must ask for confirmation before start");
+assert.match(prepHtml, /data-start="#exam\/1\/1\/listening"/);
+
+const speakPrep = renderPrepHtml({
+  set: { fullTitle: "Practice sample" },
+  mod: MODULES.speaking,
+  moduleKey: "speaking",
+  startHash: "#demo/speaking",
+  backHash: "#board",
+});
+assert.match(speakPrep, /Microphone check/);
+
+const listeningExam = {
+  content: listeningSample,
+  answers: {},
+  flagged: new Set(),
+  currentQuestion: 1,
+};
+const listeningHtml = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[1]);
+assert.match(listeningHtml, /listening-map\.svg/, "Listening part 2 must show the map");
+assert.match(listeningHtml, /id="q-slot-11"/);
+assert.match(listeningHtml, /Practice script/);
+const listeningTail = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[3]);
+assert.match(listeningTail, /id="q-slot-40"/);
+
+const writingHtml = renderWritingWorkspaceHtml(
+  { content: writingSample, answers: { 1: "one two" } },
+  MODULES.writing.parts[0]
+);
+assert.match(writingHtml, /writing-task1\.svg/);
+assert.match(writingHtml, /At least 150 words/);
+assert.match(writingHtml, /Words: 2/);
+const writingEmpty = renderWritingWorkspaceHtml({ content: null, answers: {} }, MODULES.writing.parts[1]);
+assert.match(writingEmpty, /writing\.tasks/);
+
+const speakingHtml = renderSpeakingWorkspaceHtml(
+  { content: speakingSample, answers: {}, flagged: new Set(), currentQuestion: 2 },
+  MODULES.speaking.parts[1]
+);
+assert.match(speakingHtml, /Describe a place where you like to read or study/);
+assert.match(speakingHtml, /id="speak-prep-btn"/);
+assert.match(speakingHtml, /Record answer/);
+const speakingEmpty = renderSpeakingWorkspaceHtml(
+  { content: null, answers: {} },
+  MODULES.speaking.parts[0]
+);
+assert.match(speakingEmpty, /speaking\.parts/);
+
 console.log("PASS  Cambridge 1-21 catalog (84 blank sets), modules, relative paths & CSP checks");

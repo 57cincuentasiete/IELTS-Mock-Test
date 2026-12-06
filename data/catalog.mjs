@@ -121,3 +121,22 @@ export async function loadTestSetContent(bookNumber, setNumber) {
     return null;
   }
 }
+
+// A test file may be one module (`"module": "reading"`) or a combined object
+// with listening / reading / writing / speaking keys. Older reading files that
+// only have a top-level `parts` array still load as reading.
+export async function loadModuleContent(contentPath, moduleKey) {
+  if (!contentPath || !moduleKey) return null;
+  try {
+    const res = await fetch(contentPath, { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || typeof data !== "object") return null;
+    if (data[moduleKey] && typeof data[moduleKey] === "object") return data[moduleKey];
+    if (data.module === moduleKey) return data;
+    if (moduleKey === "reading" && Array.isArray(data.parts)) return data;
+    return null;
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "module": "writing",
+  "title": "Writing Sample",
+  "note": "Original prompts for the Writing room. Upload task text for a Cambridge set under writing.tasks in data/tests/cambridge-<n>/test-<m>.json.",
+  "tasks": [
+    {
+      "index": 1,
+      "minWords": 150,
+      "image": "./data/tests/sample/writing-task1.svg",
+      "imageAlt": "Bar chart showing visits to a neighbourhood library from Monday to Sunday",
+      "prompt": [
+        "The bar chart shows how many people visited a neighbourhood library on each day of one week.",
+        "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+        "Write at least 150 words."
+      ]
+    },
+    {
+      "index": 2,
+      "minWords": 250,
+      "prompt": [
+        "Some people think public libraries are less important now that books and articles are easy to find online.",
+        "To what extent do you agree or disagree?",
+        "Give reasons for your answer and include any relevant examples from your own knowledge or experience.",
+        "Write at least 250 words."
+      ]
+    }
+  ]
+}

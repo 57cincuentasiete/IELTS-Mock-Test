@@ -1,0 +1,37 @@
+{
+  "module": "speaking",
+  "title": "Speaking Sample",
+  "note": "Original speaking prompts. A recording made in the test room stays in the browser and is not uploaded.",
+  "parts": [
+    {
+      "index": 1,
+      "prompts": [
+        "Let's talk about reading. Do you prefer paper books or a screen?",
+        "How often do you visit a library?",
+        "Did you read much when you were a child?",
+        "Is there a book you would recommend to a friend?"
+      ]
+    },
+    {
+      "index": 2,
+      "topic": "Describe a place where you like to read or study.",
+      "bullets": [
+        "where it is",
+        "how often you go there",
+        "what you do there",
+        "and explain why you like it"
+      ],
+      "prepSeconds": 60,
+      "speakSeconds": 120
+    },
+    {
+      "index": 3,
+      "prompts": [
+        "Why do some people find it hard to read in a busy place?",
+        "How have public libraries changed in recent years?",
+        "Should towns spend money on libraries if most information is online?",
+        "What kinds of quiet public spaces will cities need in the future?"
+      ]
+    }
+  ]
+}

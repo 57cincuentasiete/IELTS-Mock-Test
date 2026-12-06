@@ -2,6 +2,23 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Test preparation and ready Listening, Writing, Speaking rooms)
+
+- Every Start link now opens `#prep/<book>/<test>/<module>` (sample: `#prep/0/0/<module>`).
+  The candidate confirms the instructions first. Listening plays a test tone; Speaking
+  can check the microphone. Start then goes to `#exam/...` or `#demo/<module>`.
+- Listening, Writing, and Speaking rooms take the same JSON shapes as the Reading
+  sample. Templates: `data/tests/sample/listening.json` (40 original questions, map,
+  practice script until an `audio` file is set), `writing.json` (chart + essay),
+  `speaking.json` (interview, cue card with a 1-minute clock, local recording that
+  is not uploaded). A combined test file may also use `listening` / `reading` /
+  `writing` / `speaking` keys. `loadModuleContent` in `data/catalog.mjs` loads them.
+  Cambridge 1–21 stay `hasContent: false`.
+- The board has a Practice sample row. The dev server sends the same security
+  headers as `_headers`. Speaking playback needs `media-src blob:`.
+- On a narrow screen the exam shell stays one viewport tall: stacked panes scroll
+  inside the shell and the question palette stays on screen.
+
 ## 2026-12-06 — Antigravity (Reading UI modelled on cdielts.gelielts.cn)
 
 - New `assets/js/reading.mjs`: Reading exam room with split passage / questions

@@ -1751,17 +1751,14 @@ body.in-exam #site-footer {
     justify-content: flex-start;
   }
 
-  body.in-exam {
-    overflow: auto;
-  }
-
-  .exam-shell {
-    height: auto;
-    min-height: 100vh;
-  }
-
   .exam-workspace {
     flex-direction: column;
+  }
+
+  .exam-workspace .exam-pane {
+    height: auto;
+    flex: 1 1 40%;
+    min-height: 0;
   }
 }
 
@@ -1791,7 +1788,8 @@ body.in-exam #site-footer {
   gap: 14px;
 }
 
-.reading-split .exam-pane {
+.reading-split .exam-pane,
+.writing-split .exam-pane {
   border: none;
   border-radius: 8px;
   box-shadow: var(--card-shadow);
@@ -2015,4 +2013,249 @@ body.in-exam #site-footer {
   outline: none;
   font: inherit;
   color: #000000;
+}
+
+/* ---------- Board practice sample ---------- */
+
+.sample-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+
+.sample-entry span {
+  font-weight: 700;
+}
+
+.sample-entry a {
+  font-weight: 700;
+}
+
+/* ---------- Test preparation ---------- */
+
+.prep-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 16px 28px;
+}
+
+.prep-card {
+  max-width: 760px;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: var(--card-shadow);
+  padding: 28px 32px 32px;
+}
+
+.prep-card h1 {
+  margin: 0 0 6px;
+}
+
+.prep-meta {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.prep-panel {
+  margin-top: 18px;
+}
+
+.prep-panel h2 {
+  margin: 0 0 8px;
+  font-size: 1.05em;
+}
+
+.prep-panel p,
+.prep-list,
+.prep-parts {
+  margin-top: 0;
+}
+
+.prep-list li,
+.prep-parts li {
+  margin-bottom: 6px;
+}
+
+.prep-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.prep-volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.prep-status {
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.prep-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.prep-gate {
+  margin: 10px 0 0;
+  color: var(--error-text);
+  font-weight: 700;
+}
+
+.prep-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.mic-meter {
+  height: 10px;
+  margin-top: 12px;
+  background: #e6ebee;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.mic-meter-fill {
+  width: 0;
+  height: 100%;
+  background: #0a7a4b;
+}
+
+.btn:disabled,
+.audio-play-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Listening audio bar ---------- */
+
+.audio-play-btn {
+  background: var(--pill-help);
+  color: #000000;
+  border: 1px solid #d5d0d0;
+  border-radius: 3px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.audio-time,
+.audio-note,
+.audio-volume-label {
+  color: #fff0bd;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.audio-volume-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.audio-seek {
+  width: 140px;
+  accent-color: #ffffff;
+}
+
+.listening-figure,
+.writing-figure {
+  margin: 0 0 16px;
+}
+
+.listening-figure img,
+.writing-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #ffffff;
+}
+
+.practice-script {
+  margin: 0 0 18px;
+}
+
+.practice-script summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.practice-script-body {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 0.95em;
+  line-height: 1.55;
+}
+
+/* ---------- Writing word count & speaking cue card ---------- */
+
+.word-count-bar.short #writing-word-goal {
+  color: var(--error-text);
+}
+
+.word-count-bar.met #writing-word-goal {
+  color: #0a7a4b;
+}
+
+.writing-prompt p {
+  margin: 0 0 12px;
+}
+
+.cue-card {
+  background: #f7f1dc;
+  border: 1px solid #e0d3a8;
+  padding: 18px 20px;
+  margin: 0 0 16px;
+}
+
+.cue-card h3 {
+  margin: 0 0 8px;
+}
+
+.speaking-prompts {
+  margin-top: 0;
+  padding-left: 1.2em;
+}
+
+.speaking-prompts li {
+  margin-bottom: 10px;
+}
+
+.speak-clocks {
+  margin: 8px 0 16px;
+}
+
+.speak-clock-readout {
+  font-weight: 700;
+}
+
+.speak-record {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .prep-card {
+    padding: 20px 16px 24px;
+  }
 }
