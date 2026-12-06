@@ -1,0 +1,95 @@
+{
+  "title": "Reading Sample",
+  "note": "Original sample text used only to preview the Reading interface. Use this file as the template for uploaded tests (data/tests/cambridge-<book>/test-<n>.json).",
+  "parts": [
+    {
+      "index": 1,
+      "passageTitle": "Bees in the City",
+      "passageHtml": "<p><strong>A</strong> In the early 2000s, few city planners considered honeybees part of urban life. Hives were associated with farms and orchards, and many municipalities restricted beekeeping in residential areas. Yet over the past two decades, rooftop apiaries have appeared in cities from Paris to Chicago.</p><p><strong>B</strong> Researchers attribute this shift partly to the decline of rural bee populations. Intensive farming and heavy pesticide use have reduced the variety of flowers available in the countryside, while city gardens, parks and balconies offer a surprisingly diverse range of blossoms throughout the year. A study of London hives found that urban colonies produced, on average, more honey than those kept in nearby farmland.</p><p><strong>C</strong> The movement is not without critics. Some ecologists warn that large numbers of managed honeybees can compete with wild pollinators for scarce nectar, and recommend that cities plant more flowering species before adding new hives. Supporters respond that careful placement and limits on hive density can reduce the risk.</p><p><strong>D</strong> Beekeeping clubs have also found an educational role. Many run weekend courses for schoolchildren, who learn how a colony is organised and why pollination matters for food production. Organisers say that participants often go on to plant bee-friendly flowers at home.</p>",
+      "groups": [
+        {
+          "type": "tfng",
+          "heading": "Questions 1\u20134",
+          "instruction": "Do the following statements agree with the information given in Reading Passage 1? Choose TRUE, FALSE or NOT GIVEN.",
+          "questions": [
+            { "number": 1, "text": "Beekeeping was restricted in many residential areas in the early 2000s." },
+            { "number": 2, "text": "Rooftop apiaries first appeared in Chicago." },
+            { "number": 3, "text": "Flowers in the countryside have become more varied in recent years." },
+            { "number": 4, "text": "Urban hives in London produced less honey than hives on nearby farmland." }
+          ]
+        },
+        {
+          "type": "gap",
+          "heading": "Questions 5\u20139",
+          "instruction": "Complete the notes below. Write NO MORE THAN TWO WORDS for each answer.",
+          "questions": [
+            { "number": 5, "text": "Rural bee numbers have fallen partly because of ______ farming." },
+            { "number": 6, "text": "Cities offer a wide range of ______ throughout the year." },
+            { "number": 7, "text": "Some ecologists think honeybees could compete with ______ pollinators." },
+            { "number": 8, "text": "Supporters suggest limiting hive ______." },
+            { "number": 9, "text": "Clubs run weekend ______ for schoolchildren." }
+          ]
+        },
+        {
+          "type": "mcq",
+          "heading": "Questions 10\u201313",
+          "instruction": "Choose the correct letter, A, B, C or D.",
+          "questions": [
+            {
+              "number": 10,
+              "text": "According to paragraph B, one reason for the rise of urban beekeeping is",
+              "options": ["cheaper hive equipment.", "a shortage of flowers in rural areas.", "new government subsidies.", "larger city parks."]
+            },
+            {
+              "number": 11,
+              "text": "What do some ecologists recommend?",
+              "options": ["banning rooftop hives", "planting more flowering species first", "importing wild bees", "ending pesticide research"]
+            },
+            {
+              "number": 12,
+              "text": "Organisers say that participants often",
+              "options": ["start their own businesses.", "move to the countryside.", "plant bee-friendly flowers at home.", "join conservation groups."]
+            },
+            {
+              "number": 13,
+              "text": "What is the writer's main purpose?",
+              "options": ["to argue that beekeeping should be banned", "to describe the growth of urban beekeeping and the debate around it", "to explain how honey is produced", "to compare the climates of different cities"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "passageTitle": "Reading by Touch",
+      "passageHtml": "<p><strong>A</strong> Braille was developed in the 1820s by a teenager who had lost his sight in an accident. His system of raised dots, arranged in cells of six, replaced earlier methods that relied on embossed letters and were slow to read.</p><p><strong>B</strong> Today, digital displays can convert text into braille in real time. These devices use small pins that rise and fall beneath the reader's fingertips, allowing users to follow websites and documents without printed pages.</p>",
+      "groups": [
+        {
+          "type": "gap",
+          "heading": "Questions 14\u201315",
+          "instruction": "Complete the sentences. Write ONE WORD ONLY for each answer.",
+          "questions": [
+            { "number": 14, "text": "Braille cells contain six raised ______." },
+            { "number": 15, "text": "Digital braille devices use small ______ that move beneath the fingertips." }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "passageTitle": "The Language of Maps",
+      "passageHtml": "<p><strong>A</strong> Early maps combined geography with storytelling, marking trade routes alongside sea monsters and legendary kingdoms.</p><p><strong>B</strong> Modern cartography relies on satellite data, yet designers still make choices about colour, scale and which features to emphasise.</p>",
+      "groups": [
+        {
+          "type": "select",
+          "heading": "Question 27",
+          "instruction": "Choose the correct heading for paragraph B from the list below.",
+          "options": ["i  Maps as stories", "ii  Technology and design choices", "iii  The cost of printing"],
+          "questions": [
+            { "number": 27, "text": "Paragraph B" }
+          ]
+        }
+      ]
+    }
+  ]
+}

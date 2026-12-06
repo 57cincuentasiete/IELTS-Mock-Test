@@ -5,6 +5,27 @@ import {
   getBook,
   getTestSet,
 } from "../../data/catalog.mjs";
+import {
+  loadReadingContent,
+  renderReadingWorkspaceHtml,
+  renderReadingQuestionsHtml,
+  bindReadingInteractions,
+  closeReadingUi,
+} from "./reading.mjs";
+
+const DEMO_SET = {
+  id: "demo",
+  bookNumber: 0,
+  setNumber: 0,
+  title: "Sample",
+  fullTitle: "Reading Sample",
+  contentPath: "./data/tests/sample/reading.json",
+  hasContent: true,
+};
+
+function resolveSet(bookNumber, setNumber) {
+  return bookNumber === 0 ? DEMO_SET : getTestSet(bookNumber, setNumber);
+}
 
 const root = document.getElementById("main-root");
 const hideScreenModal = document.getElementById("hide-screen-modal");
@@ -107,6 +128,9 @@ function parseRoute(hash) {
   const typeMatch = clean.match(/^board\/type\/([a-z]+)$/);
   if (typeMatch && MODULES[typeMatch[1]]) {
     return { view: "board", mode: "type", typeKey: typeMatch[1] };
+  }
+  if (clean === "demo/reading") {
+    return { view: "exam", bookNumber: 0, setNumber: 0, moduleKey: "reading" };
   }
   const setMatch = clean.match(/^set\/(\d+)\/(\d+)$/);
   if (setMatch) {
@@ -456,15 +480,19 @@ function renderSetOverview(bookNumber, setNumber) {
 
 /* ---------- Full-Screen Exam Shell (#exam/<book>/<test>/<module>) ---------- */
 
-function initExamState(bookNumber, setNumber, moduleKey) {
+function initExamState(bookNumber, setNumber, moduleKey, content = null) {
   const mod = MODULES[moduleKey];
   const firstPart = mod.parts[0];
-  state.expandedBooks.add(bookNumber);
-  state.expandedSets.add(`${bookNumber}-${setNumber}`);
+  if (bookNumber > 0) {
+    state.expandedBooks.add(bookNumber);
+    state.expandedSets.add(`${bookNumber}-${setNumber}`);
+  }
   state.exam = {
     bookNumber,
     setNumber,
     moduleKey,
+    content,
+    passageCache: {},
     partIndex: 1,
     currentQuestion: firstPart.range[0],
     remainingSeconds: mod.durationSeconds,
@@ -486,47 +514,12 @@ function getAllQuestionsForModule(mod) {
 
 function renderExamWorkspaceHtml() {
   const { bookNumber, setNumber, moduleKey, partIndex, currentQuestion, answers } = state.exam;
-  const set = getTestSet(bookNumber, setNumber);
+  const set = resolveSet(bookNumber, setNumber);
   const mod = MODULES[moduleKey];
   const part = mod.parts.find((p) => p.index === partIndex) || mod.parts[0];
 
   if (moduleKey === "reading") {
-    const slots = [];
-    for (let q = part.range[0]; q <= part.range[1]; q++) {
-      const val = answers[q] || "";
-      slots.push(`
-        <div id="q-slot-${q}" class="question-slot ${q === currentQuestion ? "active" : ""}" data-q="${q}">
-          <div class="q-left">
-            <span class="q-badge">${q}</span>
-            <span class="q-placeholder-label">Question ${q}</span>
-          </div>
-          <input
-            type="text"
-            class="answer-input"
-            data-q-input="${q}"
-            placeholder="Answer ${q}"
-            value="${escapeHtml(val)}"
-            aria-label="Answer for question ${q}"
-          >
-        </div>
-      `);
-    }
-
-    return `
-      <div class="exam-workspace split">
-        <section class="exam-pane" aria-label="Reading passage">
-          <p class="pane-kicker">${escapeHtml(set.fullTitle)} &middot; Reading Passage ${part.index}</p>
-          <h2 class="pane-title">Reading Passage ${part.index}</h2>
-        </section>
-        <section class="exam-pane" aria-label="Reading questions">
-          <p class="pane-kicker">Questions ${part.range[0]}–${part.range[1]}</p>
-          <h2 class="pane-title">Questions ${part.range[0]}–${part.range[1]}</h2>
-          <div class="questions-list">
-            ${slots.join("")}
-          </div>
-        </section>
-      </div>
-    `;
+    return renderReadingWorkspaceHtml(state.exam, part);
   }
 
   if (moduleKey === "writing") {
@@ -641,7 +634,7 @@ function renderPaletteHtml() {
     .join("");
 }
 
-function renderExamView(bookNumber, setNumber, moduleKey) {
+function renderExamView(bookNumber, setNumber, moduleKey, content = null) {
   document.body.classList.add("in-exam");
   if (
     !state.exam ||
@@ -649,7 +642,7 @@ function renderExamView(bookNumber, setNumber, moduleKey) {
     state.exam.setNumber !== setNumber ||
     state.exam.moduleKey !== moduleKey
   ) {
-    initExamState(bookNumber, setNumber, moduleKey);
+    initExamState(bookNumber, setNumber, moduleKey, content);
   }
 
   const mod = MODULES[moduleKey];
@@ -657,7 +650,7 @@ function renderExamView(bookNumber, setNumber, moduleKey) {
   const timerInfo = formatTimer(state.exam.remainingSeconds);
   const isFlagged = state.exam.flagged.has(state.exam.currentQuestion);
 
-  const moduleOptions = MODULE_ORDER.map(
+  const moduleOptions = (bookNumber === 0 ? ["reading"] : MODULE_ORDER).map(
     (mKey) =>
       `<option value="${mKey}" ${mKey === moduleKey ? "selected" : ""}>${escapeHtml(MODULES[mKey].title)}</option>`
   ).join("");
@@ -679,7 +672,7 @@ function renderExamView(bookNumber, setNumber, moduleKey) {
       <div class="exam-red-strip" aria-hidden="true"></div>
       <header class="exam-top-bar">
         <div class="exam-top-left">
-          <span class="student-pill">Cambridge ${bookNumber} &middot; Test ${setNumber}</span>
+          <span class="student-pill">${bookNumber === 0 ? "Sample" : `Cambridge ${bookNumber} &middot; Test ${setNumber}`}</span>
           <select id="exam-module-switcher" class="exam-bar-select" aria-label="Switch IELTS module">
             ${moduleOptions}
           </select>
@@ -705,7 +698,7 @@ function renderExamView(bookNumber, setNumber, moduleKey) {
           </button>
           <button type="button" class="help-btn" data-action="open-help">Help</button>
           <button type="button" class="help-btn" data-action="open-hide-screen">Hide</button>
-          <a class="help-btn exit-btn" href="#set/${bookNumber}/${setNumber}">Test Overview</a>
+          ${bookNumber === 0 ? "" : `<a class="help-btn exit-btn" href="#set/${bookNumber}/${setNumber}">Test Overview</a>`}
           <a class="help-btn exit-btn" href="${backBoardHash}">Main Board</a>
         </div>
       </header>
@@ -747,7 +740,13 @@ function refreshExamSubtree() {
   const wsMount = document.getElementById("exam-workspace-mount");
   const paletteMount = document.getElementById("exam-palette-mount");
   const reviewCheckbox = document.getElementById("review-flag-checkbox");
-  if (wsMount) wsMount.innerHTML = renderExamWorkspaceHtml();
+  const qMount = document.getElementById("reading-questions-mount");
+  if (state.exam.moduleKey === "reading" && qMount) {
+    const readingPart = MODULES.reading.parts.find((p) => p.index === state.exam.partIndex);
+    qMount.innerHTML = renderReadingQuestionsHtml(state.exam, readingPart);
+  } else if (wsMount) {
+    wsMount.innerHTML = renderExamWorkspaceHtml();
+  }
   if (paletteMount) paletteMount.innerHTML = renderPaletteHtml();
   if (reviewCheckbox) {
     reviewCheckbox.checked = state.exam.flagged.has(state.exam.currentQuestion);
@@ -780,6 +779,29 @@ function bindWorkspaceInputs() {
       if (paletteMount) paletteMount.innerHTML = renderPaletteHtml();
     });
   });
+
+  document.querySelectorAll("[data-review-q]").forEach((cb) => {
+    cb.addEventListener("change", () => {
+      const q = Number(cb.dataset.reviewQ);
+      if (cb.checked) {
+        state.exam.flagged.add(q);
+      } else {
+        state.exam.flagged.delete(q);
+      }
+      const paletteMount = document.getElementById("exam-palette-mount");
+      if (paletteMount) paletteMount.innerHTML = renderPaletteHtml();
+      const bottomCheckbox = document.getElementById("review-flag-checkbox");
+      if (bottomCheckbox && q === state.exam.currentQuestion) bottomCheckbox.checked = cb.checked;
+    });
+  });
+
+  if (state.exam.moduleKey === "reading") {
+    bindReadingInteractions({
+      onPassageChange: (html) => {
+        state.exam.passageCache[state.exam.partIndex] = html;
+      },
+    });
+  }
 
   const writingArea = document.getElementById("writing-response-input");
   if (writingArea) {
@@ -814,6 +836,8 @@ function bindExamEvents() {
       }
       const paletteMount = document.getElementById("exam-palette-mount");
       if (paletteMount) paletteMount.innerHTML = renderPaletteHtml();
+      const cardCheckbox = document.querySelector(`[data-review-q="${q}"]`);
+      if (cardCheckbox) cardCheckbox.checked = e.target.checked;
     });
   }
 
@@ -1020,14 +1044,20 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-function renderRoute() {
+async function renderRoute() {
+  closeReadingUi();
   const route = parseRoute(window.location.hash);
   if (route.view === "set") {
     window.scrollTo(0, 0);
     renderSetOverview(route.bookNumber, route.setNumber);
   } else if (route.view === "exam") {
     window.scrollTo(0, 0);
-    renderExamView(route.bookNumber, route.setNumber, route.moduleKey);
+    let content = null;
+    if (route.moduleKey === "reading") {
+      const set = resolveSet(route.bookNumber, route.setNumber);
+      if (set && set.hasContent) content = await loadReadingContent(set.contentPath);
+    }
+    renderExamView(route.bookNumber, route.setNumber, route.moduleKey, content);
   } else {
     state.boardMode = route.mode || state.boardMode;
     if (route.typeKey) state.selectedType = route.typeKey;

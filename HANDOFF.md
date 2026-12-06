@@ -2,6 +2,26 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Reading UI modelled on cdielts.gelielts.cn)
+
+- New `assets/js/reading.mjs`: Reading exam room with split passage / questions
+  cards (rounded, white, independently scrollable), accordion question cards
+  (number + text + per-question Review checkbox, answer control shown for the
+  open question), right-click **Highlight / Clear highlight / Notes** on the
+  passage (yellow highlight, draggable yellow sticky notes), and question types
+  `tfng`, `yesno`, `gap`, `mcq`, `select`.
+- Top bar now matches the original: dark bar with coloured text (candidate text
+  `#d1f0ce`, timer text `#fff0bd`, red `#ff3333` under 5 minutes) and light Help
+  buttons.
+- Preview URL: `#demo/reading` loads `data/tests/sample/reading.json` (original
+  sample text). That file is also the **template for uploads**
+  (`data/tests/cambridge-<n>/test-<m>.json`); set `hasContent: true` for the set in
+  `data/catalog.mjs` to load it. Questions missing from the JSON still render as
+  plain answer slots.
+- The live Reading test on cdielts.gelielts.cn requires registration, so layout
+  was taken from its public `gel.css` (`.exercises`, `.reading-text`,
+  `.reading-questions`, `.accordion.questions`, `.note`, highlight colours).
+
 ## 2026-12-06 — Antigravity (Parallel two-mode main page: nested 3-level catalogue & 4 type tabs with list below)
 
 - Updated `#board` with two parallel top-level mode tabs (`#board/catalogue` and

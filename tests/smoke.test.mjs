@@ -66,4 +66,40 @@ assert.match(appJs, /pagination-bar/, "Lists must include bottom pagination cont
 assert.ok(!/style="/.test(html), "index.html should be free of inline styles");
 assert.ok(!/style="/.test(appJs), "app.mjs should be free of inline styles");
 
+// 5. Reading UI module: sample content renders accordion questions, radios, inputs and selects
+const readingJs = fs.readFileSync(path.join(ROOT, "assets", "js", "reading.mjs"), "utf8");
+assert.ok(!/style="/.test(readingJs), "reading.mjs should be free of inline styles");
+const { renderReadingWorkspaceHtml, renderReadingQuestionsHtml } = await import(
+  "../assets/js/reading.mjs"
+);
+const sample = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "data", "tests", "sample", "reading.json"), "utf8")
+);
+assert.equal(sample.parts.length, 3, "Sample reading must define 3 parts");
+const exam = {
+  content: sample,
+  passageCache: {},
+  answers: { 2: "NOT GIVEN" },
+  flagged: new Set([3]),
+  currentQuestion: 1,
+};
+const part1 = MODULES.reading.parts[0];
+const workspace = renderReadingWorkspaceHtml(exam, part1);
+assert.match(workspace, /id="highlightable-content"/, "Reading must expose the highlightable passage");
+assert.match(workspace, /Bees in the City/, "Reading must render the passage title");
+for (let q = 1; q <= 13; q++) {
+  assert.match(workspace, new RegExp(`id="q-slot-${q}"`), `Question ${q} card missing`);
+}
+assert.match(workspace, /type="radio"[^>]*value="TRUE"/, "T/F/NG radios expected for open question 1");
+const part1Q = renderReadingQuestionsHtml({ ...exam, currentQuestion: 6 }, part1);
+assert.match(part1Q, /type="text"[^>]*data-q-input="6"/, "Gap-fill input expected for open question 6");
+const part1MCQ = renderReadingQuestionsHtml({ ...exam, currentQuestion: 10 }, part1);
+assert.match(part1MCQ, /type="radio"[^>]*value="B"/, "Multiple-choice radios expected for question 10");
+const part3 = MODULES.reading.parts[2];
+const part3Q = renderReadingQuestionsHtml({ ...exam, currentQuestion: 27 }, part3);
+assert.match(part3Q, /<select[^>]*data-q-input="27"/, "Select control expected for question 27");
+assert.match(part3Q, /id="q-slot-40"/, "Questions without content must still render a generic slot");
+const blank = renderReadingWorkspaceHtml({ ...exam, content: null }, part1);
+assert.match(blank, /id="q-slot-13"/, "Reading without content must still render question slots");
+
 console.log("PASS  Cambridge 1-21 catalog (84 blank sets), modules, relative paths & CSP checks");
