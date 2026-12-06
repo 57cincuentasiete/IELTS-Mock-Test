@@ -27,6 +27,13 @@ import { renderPrepHtml, bindPrep, closePrepUi } from "./prep.mjs";
 import { renderLibraryEntranceHtml, renderLibraryHtml } from "./library.mjs";
 import { bindSplit } from "./split.mjs";
 import { attemptSummaryParts, latestAttempt, loadAttempts, rememberFinish } from "./attempts.mjs";
+import {
+  loadAttempts as loadLogAttempts,
+  saveAttempt,
+  buildAttempt,
+  renderExerciseLogHtml,
+  renderExerciseLogEntryHtml,
+} from "./log.mjs";
 
 function resolveSet(bookNumber, setNumber) {
   return getTestSet(bookNumber, setNumber);
@@ -196,6 +203,12 @@ function parseRoute(hash) {
   }
   if (clean === "library") {
     return { view: "library" };
+  }
+  if (clean === "log" || clean === "log/time") {
+    return { view: "log", mode: "time" };
+  }
+  if (clean === "log/test") {
+    return { view: "log", mode: "test" };
   }
   const prepMatch = clean.match(/^prep\/(\d+)\/(\d+)\/([a-z]+)$/);
   if (prepMatch && MODULES[prepMatch[3]]) {
@@ -487,6 +500,7 @@ function renderBoardView() {
   root.innerHTML = `
     <div class="container board-page">
       ${renderLibraryEntranceHtml()}
+      ${renderExerciseLogEntryHtml(loadLogAttempts().length)}
       <!-- Two Parallel Modes Bar -->
       <nav class="parallel-modes-bar" role="tablist" aria-label="Browse mode">
         <button
@@ -516,6 +530,21 @@ function renderBoardView() {
       </div>
     </div>
   `;
+}
+
+function boardHash() {
+  return state.boardMode === "type" ? `#board/type/${state.selectedType}` : "#board/catalogue";
+}
+
+function renderLogView(mode) {
+  stopExamTimer();
+  state.exam = null;
+  document.body.classList.remove("in-exam");
+  root.innerHTML = renderExerciseLogHtml({
+    attempts: loadLogAttempts(),
+    mode,
+    backHash: boardHash(),
+  });
 }
 
 /* ---------- Set Overview (#set/<book>/<test>) ---------- */
@@ -1123,8 +1152,13 @@ document.addEventListener("click", (e) => {
         } catch {
           /* The finish still leaves the room when storage is unavailable. */
         }
+        saveAttempt(buildAttempt(state.exam));
       }
-      window.location.hash = back;
+      if (window.location.hash !== back) {
+        window.location.hash = back;
+      } else {
+        renderRoute();
+      }
     }
     return;
   }
@@ -1257,6 +1291,9 @@ async function renderRoute() {
   } else if (route.view === "prep") {
     window.scrollTo(0, 0);
     renderPrepView(route.bookNumber, route.setNumber, route.moduleKey);
+  } else if (route.view === "log") {
+    window.scrollTo(0, 0);
+    renderLogView(route.mode);
   } else if (route.view === "exam") {
     window.scrollTo(0, 0);
     let content = null;

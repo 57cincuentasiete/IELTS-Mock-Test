@@ -2,6 +2,19 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Exercise Log on the main board)
+
+- The board and the footer open `#log`, beside the resource library. Time order
+  lists each finish, newest first. Test order groups those same records under
+  each finished test, from Cambridge 4 upward. Each record shows the finish
+  time, the module's practice length, the time the timer ran, and a blank band.
+- Nothing finished shows an empty state. Confirming Finish test writes the log
+  to `localStorage` (`ielts-mock-exercise-log`) and still writes
+  `ielts.mock.attempts` for the Test 1–4 finish line. Cancelling, or leaving
+  without finishing, does not. Answers and question text are not stored.
+- On a narrow screen each finish is a stacked card so the length, time, and
+  band stay on the page.
+
 ## 2026-12-06 — Grok (Order button labels)
 
 - The book-order button reads **Ascending** when the catalogue runs Cambridge
