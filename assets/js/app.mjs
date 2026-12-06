@@ -128,26 +128,7 @@ function parseRoute(hash) {
 /* ---------- Shared Book Filtering ---------- */
 
 function getFilteredBooks() {
-  const q = state.searchQuery.trim().toLowerCase();
-  let list = CAMBRIDGE_BOOKS.filter((book) => {
-    if (state.rangeFilter === "1-7" && (book.bookNumber < 1 || book.bookNumber > 7)) return false;
-    if (state.rangeFilter === "8-14" && (book.bookNumber < 8 || book.bookNumber > 14)) return false;
-    if (state.rangeFilter === "15-21" && (book.bookNumber < 15 || book.bookNumber > 21)) return false;
-    if (!q) return true;
-    return (
-      book.title.toLowerCase().includes(q) ||
-      book.shortTitle.toLowerCase().includes(q) ||
-      `volume ${book.bookNumber}`.includes(q) ||
-      `c${book.bookNumber}`.includes(q) ||
-      String(book.bookNumber) === q ||
-      book.sets.some((s) => s.fullTitle.toLowerCase().includes(q) || s.id.includes(q))
-    );
-  });
-
-  if (state.sortOrder === "desc") {
-    list = [...list].reverse();
-  }
-  return list;
+  return CAMBRIDGE_BOOKS;
 }
 
 /* ---------- Mode 1: Show by Catalogue (3-Level Nested Directory) ---------- */
@@ -388,60 +369,11 @@ function renderBoardView() {
         </button>
       </nav>
 
-      <section class="board-hero-card" aria-label="Filter controls">
-        <div class="board-controls board-controls-compact">
-          <div class="control-group">
-            <label for="book-search-input">Filter:</label>
-            <input
-              id="book-search-input"
-              class="square-input search-input"
-              type="search"
-              placeholder="e.g. Cambridge 18 or 12"
-              value="${escapeHtml(state.searchQuery)}"
-            >
-            <label for="book-range-select">Range:</label>
-            <select id="book-range-select" class="square-select">
-              <option value="all" ${state.rangeFilter === "all" ? "selected" : ""}>Cambridge 1–21 (All)</option>
-              <option value="1-7" ${state.rangeFilter === "1-7" ? "selected" : ""}>Cambridge 1–7</option>
-              <option value="8-14" ${state.rangeFilter === "8-14" ? "selected" : ""}>Cambridge 8–14</option>
-              <option value="15-21" ${state.rangeFilter === "15-21" ? "selected" : ""}>Cambridge 15–21</option>
-            </select>
-          </div>
-          <div class="control-group">
-            <label for="book-sort-select">Order:</label>
-            <select id="book-sort-select" class="square-select">
-              <option value="asc" ${state.sortOrder === "asc" ? "selected" : ""}>Cambridge 1 &rarr; 21</option>
-              <option value="desc" ${state.sortOrder === "desc" ? "selected" : ""}>Cambridge 21 &rarr; 1 (Newest)</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
       <div id="board-mode-mount">
         ${renderActiveBoardModeHtml()}
       </div>
     </div>
   `;
-
-  const searchInput = document.getElementById("book-search-input");
-  const rangeSelect = document.getElementById("book-range-select");
-  const sortSelect = document.getElementById("book-sort-select");
-  const modeMount = document.getElementById("board-mode-mount");
-
-  searchInput.addEventListener("input", (e) => {
-    state.searchQuery = e.target.value;
-    modeMount.innerHTML = renderActiveBoardModeHtml();
-  });
-
-  rangeSelect.addEventListener("change", (e) => {
-    state.rangeFilter = e.target.value;
-    modeMount.innerHTML = renderActiveBoardModeHtml();
-  });
-
-  sortSelect.addEventListener("change", (e) => {
-    state.sortOrder = e.target.value;
-    modeMount.innerHTML = renderActiveBoardModeHtml();
-  });
 }
 
 /* ---------- Set Overview (#set/<book>/<test>) ---------- */
