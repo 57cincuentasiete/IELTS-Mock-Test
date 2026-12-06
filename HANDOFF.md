@@ -2,6 +2,11 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Exact time on hover)
+
+- The pale-bar clock still reads whole minutes. Pointing at it switches the
+  line to the exact time left, such as “29 : 46 remaining”.
+
 ## 2026-12-06 — Grok (Writing matches the split answer view)
 
 - Writing uses the pale bar, a part card (“You should spend about 20 minutes on
