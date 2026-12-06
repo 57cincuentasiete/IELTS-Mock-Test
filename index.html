@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CD-IELTS Mock Test Board — Cambridge 1–21 | 57fiftyseven</title>
+  <meta name="description" content="Computer-delivered IELTS Academic & General mock test platform covering Cambridge IELTS 1 to 21 (84 test sets).">
+  <link rel="stylesheet" href="./assets/css/style.css?v=20261206">
+</head>
+<body class="cd-branding">
+  <div id="app-shell" class="wrap">
+    <!-- Top CD-IELTS Brand Header (Board & Set Overview views) -->
+    <header id="site-header" class="cd-banner">
+      <div class="red-bar" aria-hidden="true"></div>
+      <div class="logos bg-grayish">
+        <div class="container header-inner">
+          <a href="#board" class="brand-lockup" aria-label="CD-IELTS Mock Test Board Home">
+            <span class="brand-dots" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </span>
+            <span class="brand-titles">
+              <span class="brand-sub">COMPUTER-DELIVERED</span>
+              <span class="brand-main">IELTS<sup class="tm">MOCK</sup></span>
+            </span>
+          </a>
+          <div class="powered-lockup">
+            <span class="powered-label">Hosted on</span>
+            <a class="powered-brand" href="https://www.57fiftyseven.top/">57FIFTYSEVEN</a>
+            <span class="powered-tag">Cambridge 1–21</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View Root -->
+    <main id="main-root" tabindex="-1">
+      <noscript>
+        <div class="container">
+          <div class="message error">Please enable JavaScript to use the Computer-Delivered IELTS Mock Test interface.</div>
+        </div>
+      </noscript>
+    </main>
+
+    <!-- Sticky Footer (hidden during active full-screen exam) -->
+    <footer id="site-footer" class="cd-footer">
+      <div class="red-bar" aria-hidden="true"></div>
+      <div class="content">
+        <div class="container footer-grid">
+          <div class="footer-brand">
+            <div class="powered-brand-lg">CD-IELTS MOCK STUDIO</div>
+            <p class="footer-copy">Cambridge IELTS 1–21 Practice Environment &middot; 57fiftyseven.top/ielts</p>
+          </div>
+          <nav class="footer-links" aria-label="Footer navigation">
+            <a href="#board">Test Board (1–21)</a>
+            <a href="https://www.57fiftyseven.top/">Main Website</a>
+            <a href="https://www.57fiftyseven.top/vocabulary/">Vocabulary Studio</a>
+            <button type="button" class="link-btn" data-action="open-help">Interface Guide</button>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Hide Screen Modal (Authentic CD-IELTS dark screen cover) -->
+  <div id="hide-screen-modal" class="modal-backdrop dark-screen" hidden role="dialog" aria-modal="true" aria-labelledby="hide-screen-title">
+    <div class="modal-dialog dark-dialog">
+      <div class="modal-header dark-header">
+        <h2 id="hide-screen-title">Screen Hidden</h2>
+      </div>
+      <div class="modal-body">
+        <p>Your test screen is currently hidden. The practice timer has been paused while this overlay is open.</p>
+        <p class="muted-note">Click the button below when you are ready to return to your test.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" data-action="close-hide-screen">Resume Test</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="help-modal-title">Computer-Delivered IELTS — Interface Guide</h2>
+        <button type="button" class="modal-close" data-action="close-help" aria-label="Close help">&times;</button>
+      </div>
+      <div class="modal-body">
+        <ul class="help-list">
+          <li><strong>Test Directory:</strong> Browse <strong>Cambridge IELTS 1 to 21</strong> on the main board. Each book contains <strong>4 full test sets</strong> (Tests 1–4), totalling 84 test sets.</li>
+          <li><strong>Modules:</strong> Every test set includes <strong>Listening</strong> (4 parts, 30 min), <strong>Reading</strong> (3 passages, 60 min), <strong>Writing</strong> (2 tasks, 60 min), and <strong>Speaking</strong> (3 parts, 11–14 min).</li>
+          <li><strong>Navigation &amp; Review:</strong> Use the bottom palette to jump to any question or part, and tick <strong>Review</strong> to flag a question for checking later.</li>
+          <li><strong>Text Size &amp; Split Screen:</strong> Adjust text size from the top bar (`A` / `A+` / `A++`). Reading and Writing use side-by-side independently scrollable panes.</li>
+          <li><strong>Content Status:</strong> Test passages, audio recordings, and questions are currently blank placeholders awaiting content upload under <code>data/tests/</code>.</li>
+        </ul>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" data-action="close-help">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./assets/js/app.mjs?v=20261206"></script>
+</body>
+</html>

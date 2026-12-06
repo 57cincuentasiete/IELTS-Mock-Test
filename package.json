@@ -1,0 +1,11 @@
+{
+  "name": "ielts-mock-test",
+  "private": true,
+  "type": "module",
+  "description": "Computer-delivered IELTS Mock Test (Cambridge 1-21) for www.57fiftyseven.top/ielts/.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node tests/smoke.test.mjs"
+  }
+}
