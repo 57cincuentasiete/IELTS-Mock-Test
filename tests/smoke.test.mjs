@@ -137,7 +137,7 @@ assert.match(html, /Test preparation/, "Help must describe the preparation scree
 const { renderPrepHtml } = await import("../assets/js/prep.mjs");
 const { renderListeningWorkspaceHtml, renderListeningRoomHtml } = await import("../assets/js/listening.mjs");
 const { renderWritingWorkspaceHtml, renderWritingRoomHtml } = await import("../assets/js/writing.mjs");
-const { renderSpeakingWorkspaceHtml } = await import("../assets/js/speaking.mjs");
+const { renderSpeakingWorkspaceHtml, renderSpeakingRoomHtml } = await import("../assets/js/speaking.mjs");
 
 const listeningSample = JSON.parse(
   fs.readFileSync(path.join(ROOT, "data", "tests", "sample", "listening.json"), "utf8")
@@ -244,5 +244,16 @@ const speakingEmpty = renderSpeakingWorkspaceHtml(
   MODULES.speaking.parts[0]
 );
 assert.match(speakingEmpty, /speaking\.parts/);
+const speakingRoom = renderSpeakingRoomHtml({
+  exam: { content: speakingSample, answers: {}, currentQuestion: 1, partIndex: 1 },
+  part: MODULES.speaking.parts[0],
+  parts: MODULES.speaking.parts,
+  candidateName: "Sample",
+  backHash: "#board/catalogue",
+});
+assert.match(speakingRoom, /class="gel-top"/);
+assert.match(speakingRoom, /This part takes about 4 to 5 minutes\. Answer questions about yourself and familiar topics\./);
+assert.match(speakingRoom, /0 of 1/);
+assert.ok(!/style="/.test(speakingRoom), "Speaking room stays free of inline styles");
 
 console.log("PASS  Cambridge 4-21 catalog (72 blank sets), modules, relative paths & CSP checks");

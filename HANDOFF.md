@@ -2,6 +2,12 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Speaking uses the same exam bar)
+
+- Speaking uses the pale bar, a part card, and the bottom part list. Part 1
+  and Part 3 show the interview prompts. Part 2 keeps the cue card, the
+  preparation clock, and the local recording control.
+
 ## 2026-12-06 — Grok (Cambridge 1–3 removed)
 
 - The board lists Cambridge IELTS 4–21 only (72 sets). Books 1, 2, and 3 no

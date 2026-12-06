@@ -2567,6 +2567,52 @@ body.in-exam #site-footer {
   flex-shrink: 0;
 }
 
+.gel-speaking {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.gel-speaking .exam-pane {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #ffffff;
+}
+
+.gel-speaking .speaking-prompts {
+  max-width: 40rem;
+  padding-left: 1.2em;
+}
+
+.gel-speaking .speaking-prompts li {
+  margin-bottom: 14px;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.gel-speaking .cue-card {
+  max-width: 36rem;
+  background: #ffffff;
+  border: 1px solid #222222;
+}
+
+.gel-speaking .cue-card p,
+.gel-speaking .cue-card li {
+  font-style: italic;
+}
+
+.gel-speaking .btn {
+  background: #ffffff;
+  color: #1a1a1a;
+  border: 1px solid #1a1a1a;
+  border-radius: 4px;
+}
+
+.gel-speaking .btn:hover {
+  background: #f3f3f3;
+}
+
 .gel-reading-split {
   flex: 1 1 auto;
   min-height: 0;
