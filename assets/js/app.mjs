@@ -125,9 +125,15 @@ function updateTimerDom() {
   if (gel) {
     const safe = Math.max(0, Math.floor(state.exam.remainingSeconds));
     const mins = Math.ceil(safe / 60);
+    const exactMins = Math.floor(safe / 60);
+    const exactSecs = String(safe % 60).padStart(2, "0");
     const paused = state.exam.paused ? " (Paused)" : "";
-    gel.textContent =
-      safe < 60 ? `${safe} seconds remaining${paused}` : `${mins} minutes remaining${paused}`;
+    const coarse =
+      safe < 60
+        ? `${safe} second${safe === 1 ? "" : "s"} remaining`
+        : `${mins} minute${mins === 1 ? "" : "s"} remaining`;
+    const precise = `${exactMins} : ${exactSecs} remaining`;
+    gel.innerHTML = `<span class="coarse">${escapeHtml(coarse + paused)}</span><span class="precise">${escapeHtml(precise + paused)}</span>`;
     gel.classList.toggle("warning", t.warning);
   }
   const btn = document.getElementById("exam-timer-btn");

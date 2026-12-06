@@ -2353,6 +2353,19 @@ body.in-exam #site-footer {
   font-size: 14px;
 }
 
+.gel-time .precise {
+  display: none;
+  font-weight: 700;
+}
+
+.gel-time:hover .coarse {
+  display: none;
+}
+
+.gel-time:hover .precise {
+  display: inline;
+}
+
 .gel-time.warning {
   color: #c40000;
   font-weight: 700;
