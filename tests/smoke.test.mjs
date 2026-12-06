@@ -547,4 +547,167 @@ assert.match(testHtml, /href="#board\/type\/reading"/);
 assert.ok(!testHtml.includes("secret-answer"));
 assert.ok(!testHtml.includes("Bees in the City"));
 
+// 9. Listening and Academic Reading are marked out of 40 and converted with the published tables.
+const scoreJs = fs.readFileSync(path.join(ROOT, "assets", "js", "score.mjs"), "utf8");
+const resultJs = fs.readFileSync(path.join(ROOT, "assets", "js", "result.mjs"), "utf8");
+assert.ok(!/style="/.test(scoreJs), "score.mjs should be free of inline styles");
+assert.ok(!/style="/.test(resultJs), "result.mjs should be free of inline styles");
+assert.match(appJs, /#result\/\$\{exam\.bookNumber\}/, "Finish test opens a Listening or Reading result");
+assert.match(appJs, /fixture-result/, "The original fixture has a result route");
+assert.match(html, /Academic Reading band table/, "Help describes automatic Listening and Reading marking");
+assert.match(appJs, /pagination-bar/, "The book-board pager stays in place");
+
+const {
+  QUESTION_COUNT,
+  LISTENING_RAW_TO_BAND,
+  ACADEMIC_READING_RAW_TO_BAND,
+  rawToBand,
+  answersMatch,
+  collectAnswerKey,
+  scorePaper,
+} = await import("../assets/js/score.mjs");
+const { renderResultHtml } = await import("../assets/js/result.mjs");
+
+assert.equal(QUESTION_COUNT, 40);
+function coversEveryRawScore(table) {
+  const seen = new Array(QUESTION_COUNT + 1).fill(0);
+  for (const row of table) {
+    for (let n = row.min; n <= row.max; n += 1) seen[n] += 1;
+  }
+  for (let n = 0; n <= QUESTION_COUNT; n += 1) {
+    assert.equal(seen[n], 1, `Raw score ${n} must map once`);
+  }
+}
+coversEveryRawScore(LISTENING_RAW_TO_BAND);
+coversEveryRawScore(ACADEMIC_READING_RAW_TO_BAND);
+
+for (const [raw, band] of [
+  [0, 0],
+  [11, 4],
+  [12, 4],
+  [16, 5],
+  [23, 6],
+  [30, 7],
+  [31, 7],
+  [32, 7.5],
+  [35, 8],
+  [39, 9],
+  [40, 9],
+]) {
+  assert.equal(rawToBand("listening", raw), band, `Listening raw ${raw}`);
+}
+for (const [raw, band] of [
+  [4, 2.5],
+  [10, 4],
+  [15, 5],
+  [23, 6],
+  [26, 6],
+  [27, 6.5],
+  [30, 7],
+  [32, 7],
+  [33, 7.5],
+  [39, 9],
+]) {
+  assert.equal(rawToBand("reading", raw), band, `Academic Reading raw ${raw}`);
+}
+assert.equal(rawToBand("listening", 10), 3.5);
+assert.equal(rawToBand("reading", 10), 4);
+assert.equal(rawToBand("listening", 15), 4.5);
+assert.equal(rawToBand("reading", 15), 5);
+assert.equal(rawToBand("listening", 26), 6.5);
+assert.equal(rawToBand("reading", 26), 6);
+assert.equal(rawToBand("listening", 41), null);
+assert.equal(rawToBand("writing", 40), null);
+assert.equal(scorePaper("writing", { 1: "essay" }, { 1: "essay" }).marked, false);
+assert.equal(scorePaper("listening", {}, null).marked, false);
+assert.equal(scorePaper("listening", {}, {}).raw, null);
+
+assert.equal(answersMatch(" Lamp ", "lamp"), true);
+assert.equal(answersMatch("navy", "blue / navy"), true);
+assert.equal(answersMatch("rope", "(a) rope"), true);
+assert.equal(answersMatch("the south", "(the) north / (the) south"), true);
+assert.equal(answersMatch("north", "(the) north / (the) south"), true);
+assert.equal(answersMatch("notgiven", "NOT GIVEN"), false);
+assert.equal(answersMatch("green", "grey / gray"), false);
+assert.equal(answersMatch("", "lamp"), false);
+
+const fromQuestions = collectAnswerKey({
+  parts: [
+    {
+      groups: [
+        {
+          questions: [
+            { number: 4, answer: "pond" },
+            { number: 5, answers: ["grey", "gray"] },
+          ],
+        },
+      ],
+    },
+  ],
+});
+assert.equal(answersMatch("POND", fromQuestions[4]), true);
+assert.equal(answersMatch("gray", fromQuestions[5]), true);
+const oneMark = scorePaper("listening", { 4: "pond" }, fromQuestions);
+assert.equal(oneMark.raw, 1);
+assert.equal(oneMark.total, 40);
+assert.equal(oneMark.band, 1);
+
+const fixture = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "data", "tests", "fixtures", "marking.json"), "utf8")
+);
+assert.match(fixture.note, /not taken from a published IELTS paper/);
+assert.equal(Object.keys(fixture.listening.answerKey).length, 40);
+assert.equal(Object.keys(fixture.reading.answerKey).length, 40);
+const listeningMark = scorePaper("listening", fixture.listening.attempt, fixture.listening.answerKey);
+const readingMark = scorePaper("reading", fixture.reading.attempt, fixture.reading.answerKey);
+assert.equal(listeningMark.raw, 32);
+assert.equal(listeningMark.total, 40);
+assert.equal(listeningMark.band, 7.5);
+assert.equal(readingMark.raw, 32);
+assert.equal(readingMark.band, 7);
+const listeningResult = renderResultHtml({
+  moduleKey: "listening",
+  moduleTitle: "Listening",
+  paperTitle: fixture.title,
+  result: listeningMark,
+  backHash: "",
+  boardHash: "#board/catalogue",
+});
+const readingResult = renderResultHtml({
+  moduleKey: "reading",
+  moduleTitle: "Reading",
+  paperTitle: fixture.title,
+  result: readingMark,
+  backHash: "#set/4/1",
+  boardHash: "#board/catalogue",
+});
+assert.match(listeningResult, /Raw score/);
+assert.match(listeningResult, />32</);
+assert.match(listeningResult, /\/ 40/);
+assert.match(listeningResult, />7\.5</);
+assert.match(listeningResult, /published IELTS Listening raw-score table/);
+assert.match(readingResult, />7\.0</);
+assert.match(readingResult, /published IELTS Academic Reading raw-score table/);
+assert.ok(!/style="/.test(listeningResult), "Result screen stays free of inline styles");
+assert.ok(!/lantern/.test(listeningResult), "The result screen does not reveal the answer key");
+const unmarked = renderResultHtml({
+  moduleKey: "listening",
+  moduleTitle: "Listening",
+  paperTitle: "Cambridge IELTS 4 — Test 1",
+  result: scorePaper("listening", { 1: "lamp" }, null),
+  backHash: "#set/4/1",
+  boardHash: "#board/catalogue",
+});
+assert.match(unmarked, /no answer key/);
+assert.ok(!/Raw score/.test(unmarked));
+const noAttempt = renderResultHtml({
+  moduleKey: "reading",
+  moduleTitle: "Reading",
+  paperTitle: "Cambridge IELTS 4 — Test 1",
+  result: null,
+  backHash: "#set/4/1",
+  boardHash: "#board/catalogue",
+});
+assert.match(noAttempt, /no attempt to mark/);
+
 console.log("PASS  Cambridge 4-21 catalog (72 blank sets), modules, relative paths & CSP checks");
