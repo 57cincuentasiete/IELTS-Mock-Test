@@ -878,6 +878,10 @@ textarea:focus {
   padding: 0 14px;
 }
 
+.sequence-btn {
+  margin-left: 8px;
+}
+
 .book-title-wrap {
   display: flex;
   align-items: center;
@@ -1786,6 +1790,10 @@ body.in-exam #site-footer {
 
   .tree-hint {
     display: none;
+  }
+
+  .sequence-btn {
+    margin-left: 0;
   }
 
   .header-inner {

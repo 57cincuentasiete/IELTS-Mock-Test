@@ -67,6 +67,11 @@ assert.match(appJs, /toggle-tree-set/, "Mode 1 must expand 2nd-level catalogue (
 assert.match(appJs, /select-type-tab/, "Mode 2 must provide 4 type tabs (Listening, Reading, Writing, Speaking)");
 assert.match(appJs, /type-below-panel/, "Mode 2 must render the selected type list below the 4 tabs");
 assert.match(appJs, /pagination-bar/, "Lists must include bottom pagination controls");
+assert.match(appJs, /data-action="toggle-sequence"/, "Board pager must include a sequence control");
+assert.match(appJs, /ielts-board-sequence/, "Sequence choice must be stored for the session");
+assert.match(appJs, /sessionStorage/, "Sequence choice must be remembered for the session");
+assert.match(appJs, /4 &rarr; 21/, "Ascending sequence runs Cambridge 4 through 21");
+assert.match(appJs, /21 &rarr; 4/, "Descending sequence runs Cambridge 21 through 4");
 assert.ok(!/style="/.test(html), "index.html should be free of inline styles");
 assert.ok(!/style="/.test(appJs), "app.mjs should be free of inline styles");
 
