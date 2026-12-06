@@ -15,8 +15,9 @@ Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
     full-width directly below as clean parallel horizontal lines (`Test 1`–`Test 4`).
 - Removed the Filter/Range/Order card, the `1st Level › 2nd Level › 3rd Level`
   legend bar, all `"Blank"` / `"Contents Blank"` badges, and redundant repeated
-  labels (`CAMBRIDGE X`, repeated `Cambridge X · Part 1 · Part 2...`, repeated
-  module/test names) across Mode 1 and Mode 2.
+- Added bottom pagination (`← Prev`, page numbers, `Next →`) to both modes
+  (7 volumes/page = 3 pages in Show by Catalogue; 3 volumes/page = 7 pages in
+  Show by Type) so lists stay compact without long vertical scrolling.
 
 ## 2026-12-06 — Antigravity (Volume chooser -> Test Set chooser flow)
 

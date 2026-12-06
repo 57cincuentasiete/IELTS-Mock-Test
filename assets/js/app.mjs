@@ -21,6 +21,10 @@ const state = {
   // Mode 2 (Show by Type): active type tab ("listening" | "reading" | "writing" | "speaking")
   selectedType: "listening",
 
+  // Pagination state (1-indexed)
+  cataloguePage: 1,
+  typePage: 1,
+
   // Shared board filters
   searchQuery: "",
   rangeFilter: "all", // "all" | "1-7" | "8-14" | "15-21"
@@ -131,13 +135,59 @@ function getFilteredBooks() {
   return CAMBRIDGE_BOOKS;
 }
 
+const CAT_BOOKS_PER_PAGE = 7; // 21 / 7 = 3 pages
+const TYPE_BOOKS_PER_PAGE = 3; // 21 / 3 = 7 pages
+
+function renderPaginationHtml(currentPage, totalPages, target) {
+  if (totalPages <= 1) return "";
+  const pages = [];
+  for (let p = 1; p <= totalPages; p++) {
+    pages.push(
+      `<button
+        type="button"
+        class="page-btn ${p === currentPage ? "active" : ""}"
+        data-action="goto-page"
+        data-target="${escapeHtml(target)}"
+        data-page="${p}"
+        aria-current="${p === currentPage ? "page" : "false"}"
+      >${p}</button>`
+    );
+  }
+
+  return `
+    <nav class="pagination-bar" aria-label="Pagination">
+      <button
+        type="button"
+        class="page-btn page-nav-btn"
+        data-action="goto-page"
+        data-target="${escapeHtml(target)}"
+        data-page="${currentPage - 1}"
+        ${currentPage <= 1 ? "disabled" : ""}
+      >&larr; Prev</button>
+      <div class="page-numbers">
+        ${pages.join("")}
+      </div>
+      <button
+        type="button"
+        class="page-btn page-nav-btn"
+        data-action="goto-page"
+        data-target="${escapeHtml(target)}"
+        data-page="${currentPage + 1}"
+        ${currentPage >= totalPages ? "disabled" : ""}
+      >Next &rarr;</button>
+    </nav>
+  `;
+}
+
 /* ---------- Mode 1: Show by Catalogue (3-Level Nested Directory) ---------- */
 
 function renderCatalogueTreeHtml() {
-  const books = getFilteredBooks();
-  if (books.length === 0) {
-    return `<div class="message info">No Cambridge IELTS volumes match your filter. <button type="button" class="btn btn-sm btn-outline" data-action="reset-filters">Reset filters</button></div>`;
-  }
+  const allBooks = getFilteredBooks();
+  const totalPages = Math.max(1, Math.ceil(allBooks.length / CAT_BOOKS_PER_PAGE));
+  const currentPage = Math.min(Math.max(1, state.cataloguePage), totalPages);
+  state.cataloguePage = currentPage;
+  const start = (currentPage - 1) * CAT_BOOKS_PER_PAGE;
+  const books = allBooks.slice(start, start + CAT_BOOKS_PER_PAGE);
 
   const level1Rows = books
     .map((book) => {
@@ -216,6 +266,7 @@ function renderCatalogueTreeHtml() {
       <div class="catalogue-tree-list">
         ${level1Rows}
       </div>
+      ${renderPaginationHtml(currentPage, totalPages, "catalogue")}
     </section>
   `;
 }
@@ -223,8 +274,13 @@ function renderCatalogueTreeHtml() {
 /* ---------- Mode 2: Show by Type (4 Type Selectors + Selected List Below) ---------- */
 
 function renderTypeModeHtml() {
-  const books = getFilteredBooks();
+  const allBooks = getFilteredBooks();
   const activeMod = MODULES[state.selectedType] || MODULES.listening;
+  const totalPages = Math.max(1, Math.ceil(allBooks.length / TYPE_BOOKS_PER_PAGE));
+  const currentPage = Math.min(Math.max(1, state.typePage), totalPages);
+  state.typePage = currentPage;
+  const start = (currentPage - 1) * TYPE_BOOKS_PER_PAGE;
+  const books = allBooks.slice(start, start + TYPE_BOOKS_PER_PAGE);
 
   // Top bar of 4 Type selectors (Listening, Reading, Writing, Speaking)
   const typeTabsHtml = MODULE_ORDER.map((mKey) => {
@@ -274,6 +330,7 @@ function renderTypeModeHtml() {
       <div class="type-below-list">
         ${bookRows}
       </div>
+      ${renderPaginationHtml(currentPage, totalPages, "type")}
     </section>
   `;
 
@@ -821,6 +878,7 @@ document.addEventListener("click", (e) => {
     const tKey = btn.dataset.type;
     if (MODULES[tKey]) {
       state.selectedType = tKey;
+      state.typePage = 1;
       const targetHash = `#board/type/${tKey}`;
       if (window.location.hash !== targetHash) {
         window.location.hash = targetHash;
@@ -828,6 +886,23 @@ document.addEventListener("click", (e) => {
         const modeMount = document.getElementById("board-mode-mount");
         if (modeMount) modeMount.innerHTML = renderTypeModeHtml();
       }
+    }
+    return;
+  }
+
+  if (action === "goto-page") {
+    const page = Number(btn.dataset.page);
+    const target = btn.dataset.target;
+    if (!Number.isFinite(page) || page < 1) return;
+    if (target === "type") {
+      state.typePage = page;
+    } else {
+      state.cataloguePage = page;
+    }
+    const modeMount = document.getElementById("board-mode-mount");
+    if (modeMount) {
+      modeMount.innerHTML = renderActiveBoardModeHtml();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
     return;
   }

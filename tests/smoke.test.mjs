@@ -62,6 +62,7 @@ assert.match(appJs, /toggle-tree-book/, "Mode 1 must expand 1st-level catalogue 
 assert.match(appJs, /toggle-tree-set/, "Mode 1 must expand 2nd-level catalogue (Test 1-4) into 3rd-level modules");
 assert.match(appJs, /select-type-tab/, "Mode 2 must provide 4 type tabs (Listening, Reading, Writing, Speaking)");
 assert.match(appJs, /type-below-panel/, "Mode 2 must render the selected type list below the 4 tabs");
+assert.match(appJs, /pagination-bar/, "Lists must include bottom pagination controls");
 assert.ok(!/style="/.test(html), "index.html should be free of inline styles");
 assert.ok(!/style="/.test(appJs), "app.mjs should be free of inline styles");
 
