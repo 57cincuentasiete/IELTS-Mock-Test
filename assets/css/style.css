@@ -924,11 +924,21 @@ textarea:focus {
 }
 
 .type-below-test-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
   font-size: 13px;
   color: var(--text-muted);
 }
 
+.attempt-band {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
 .type-below-start {
+  margin-left: auto;
   font-size: 13px;
   font-weight: 700;
   color: var(--btn-primary);

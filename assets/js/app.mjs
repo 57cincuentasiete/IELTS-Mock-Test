@@ -26,6 +26,7 @@ import { renderSpeakingWorkspaceHtml, renderSpeakingRoomHtml, bindSpeakingRoom, 
 import { renderPrepHtml, bindPrep, closePrepUi } from "./prep.mjs";
 import { renderLibraryEntranceHtml, renderLibraryHtml } from "./library.mjs";
 import { bindSplit } from "./split.mjs";
+import { attemptSummaryParts, latestAttempt, loadAttempts, rememberFinish } from "./attempts.mjs";
 
 function resolveSet(bookNumber, setNumber) {
   return getTestSet(bookNumber, setNumber);
@@ -98,6 +99,21 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function savedAttempts() {
+  try {
+    return loadAttempts(globalThis.localStorage);
+  } catch {
+    return [];
+  }
+}
+
+function attemptMetaHtml(attempt) {
+  const parts = attemptSummaryParts(attempt);
+  if (!parts) return "";
+  const band = parts.band ? `<span class="attempt-band">${escapeHtml(parts.band)}</span>` : "";
+  return `<span class="type-below-test-meta"><span class="attempt-finished">${escapeHtml(parts.finished)}</span>${band}</span>`;
 }
 
 function countWords(text) {
@@ -378,6 +394,7 @@ function renderCatalogueTreeHtml() {
 function renderTypeModeHtml() {
   const allBooks = getFilteredBooks();
   const activeMod = MODULES[state.selectedType] || MODULES.listening;
+  const saved = savedAttempts();
   const totalPages = Math.max(1, Math.ceil(allBooks.length / TYPE_BOOKS_PER_PAGE));
   const currentPage = Math.min(Math.max(1, state.typePage), totalPages);
   state.typePage = currentPage;
@@ -405,15 +422,25 @@ function renderTypeModeHtml() {
   const bookRows = books
     .map((book) => {
       const testLines = book.sets
-        .map(
-          (set) => `<a
+        .map((set) => {
+          const meta = attemptMetaHtml(
+            latestAttempt(saved, {
+              bookNumber: book.bookNumber,
+              setNumber: set.setNumber,
+              moduleKey: activeMod.key,
+            })
+          );
+          return `<a
             class="type-below-test-line"
             href="${prepHash(book.bookNumber, set.setNumber, activeMod.key)}"
           >
-            <strong class="type-below-test-name">${escapeHtml(set.title)}</strong>
+            <span class="type-below-test-left">
+              <strong class="type-below-test-name">${escapeHtml(set.title)}</strong>
+              ${meta}
+            </span>
             <span class="type-below-start">Start &rarr;</span>
-          </a>`
-        )
+          </a>`;
+        })
         .join("");
 
       return `<article class="type-below-book-row">
@@ -1085,6 +1112,18 @@ document.addEventListener("click", (e) => {
         "You have selected to end this test. Click OK to finish, or Cancel to return to the questions."
       )
     ) {
+      if (state.exam) {
+        try {
+          rememberFinish(globalThis.localStorage, {
+            bookNumber: state.exam.bookNumber,
+            setNumber: state.exam.setNumber,
+            moduleKey: state.exam.moduleKey,
+            finishedAt: new Date().toISOString(),
+          });
+        } catch {
+          /* The finish still leaves the room when storage is unavailable. */
+        }
+      }
       window.location.hash = back;
     }
     return;
