@@ -6,47 +6,55 @@
   "parts": [
     {
       "index": 1,
-      "instruction": "Questions 1–10. Complete the form and choose the correct letters.",
+      "instruction": "Listen and answer questions 1–10.",
       "script": "Receptionist: Good morning, Riverside Community Centre.\nMaya: Hello. I'd like to book the Saturday pottery workshop. My family name is Chen, C-H-E-N. Maya Chen.\nReceptionist: The Saturday class is hand-building, and it starts at ten. How many places shall I reserve?\nMaya: Two, please. My mobile number is 07700 900218.\nReceptionist: The fee is twelve pounds each, and that includes the clay and the apron. You only need to bring a bottle of water.",
       "groups": [
         {
-          "type": "gap",
-          "heading": "Questions 1–6",
-          "instruction": "Complete the booking form. Write ONE WORD AND/OR A NUMBER for each answer.",
-          "questions": [
-            { "number": 1, "text": "Family name: ______" },
-            { "number": 2, "text": "Workshop type: ______" },
-            { "number": 3, "text": "Start time: ______" },
-            { "number": 4, "text": "Number of places: ______" },
-            { "number": 5, "text": "Mobile number: ______" },
-            { "number": 6, "text": "The fee includes clay and a ______." }
-          ]
-        },
-        {
           "type": "mcq",
-          "heading": "Questions 7–10",
-          "instruction": "Choose the correct letter, A, B or C.",
+          "heading": "Questions 1–6",
+          "instruction": "Choose the correct answer.",
           "questions": [
             {
-              "number": 7,
-              "text": "The workshop is held on",
+              "number": 1,
+              "text": "Maya is calling to book a class on",
               "options": ["Friday.", "Saturday.", "Sunday."]
             },
             {
-              "number": 8,
-              "text": "What should Maya bring?",
-              "options": ["an apron", "a bottle of water", "her own clay"]
+              "number": 2,
+              "text": "The workshop is",
+              "options": ["painting.", "hand-building.", "glazing."]
             },
             {
-              "number": 9,
-              "text": "How much is one place?",
-              "options": ["£10", "£12", "£20"]
+              "number": 3,
+              "text": "The class starts at",
+              "options": ["nine.", "ten.", "eleven."]
             },
             {
-              "number": 10,
-              "text": "Where is Maya calling?",
-              "options": ["a library", "a community centre", "a university"]
+              "number": 4,
+              "text": "Maya wants to reserve",
+              "options": ["one place.", "two places.", "four places."]
+            },
+            {
+              "number": 5,
+              "text": "One place costs",
+              "options": ["£10.", "£12.", "£20."]
+            },
+            {
+              "number": 6,
+              "text": "The fee includes",
+              "options": ["an apron.", "a bottle of water.", "a kiln."]
             }
+          ]
+        },
+        {
+          "type": "gap",
+          "heading": "Questions 7–10",
+          "instruction": "Complete the form. Write ONE WORD AND/OR A NUMBER for each answer.",
+          "questions": [
+            { "number": 7, "text": "Family name: ______" },
+            { "number": 8, "text": "Mobile number: ______" },
+            { "number": 9, "text": "Maya should bring a bottle of ______." },
+            { "number": 10, "text": "The call is to a community ______." }
           ]
         }
       ]

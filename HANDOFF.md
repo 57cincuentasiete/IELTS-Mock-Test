@@ -2,6 +2,16 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Listening answer screen matches the pink view/1 layout)
+
+- Listening uses the pale bar: candidate name, minutes remaining, speaker status,
+  Finish test, and the icon cluster. The part sits in a bordered card
+  (“Part 1” / “Listen and answer questions 1 - 10.”). Questions sit in two
+  columns, with the number in a square and plain radio options.
+- The sample questions stay original (Riverside pottery workshop). The pencil
+  opens the practice script. The menu switches parts. Reading and Writing keep
+  their split rooms.
+
 ## 2026-12-06 — Grok (Answer areas matched to the CD-IELTS test views)
 
 - Listening answers are on the question paper: gaps, radios, and selects in the

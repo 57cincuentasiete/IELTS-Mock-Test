@@ -169,6 +169,12 @@ assert.ok(!/q-card/.test(listeningHtml), "Listening uses the question paper, not
 const listeningPart1 = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[0]);
 assert.match(listeningPart1, /class="answer answer-input"/, "Listening gaps are inline text answers");
 assert.match(listeningPart1, /type="radio"/, "Listening multiple choice uses radios");
+assert.match(listeningPart1, /class="gel-part-card"/, "Listening part sits in a bordered card");
+assert.match(listeningPart1, /class="gel-grid"/, "Listening questions use two columns");
+assert.match(listeningPart1, /Questions 1 - 6/);
+assert.match(listeningPart1, /Choose the correct answer\./);
+assert.match(listeningPart1, /Listen and answer questions 1 - 10\./);
+assert.ok(!/style="/.test(listeningPart1), "Listening markup stays free of inline styles");
 assert.match(listeningHtml, /Practice script/);
 const listeningTail = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[3]);
 assert.match(listeningTail, /id="q-slot-40"/);

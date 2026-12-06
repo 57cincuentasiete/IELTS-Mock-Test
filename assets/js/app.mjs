@@ -13,8 +13,8 @@ import {
   closeReadingUi,
 } from "./reading.mjs";
 import {
-  renderListeningAudioHtml,
   renderListeningWorkspaceHtml,
+  renderListeningRoomHtml,
   bindListeningPlayer,
   captureListeningPlayback,
   closeListeningUi,
@@ -134,9 +134,18 @@ function startExamTimer() {
 
 function updateTimerDom() {
   if (!state.exam) return;
+  const t = formatTimer(state.exam.remainingSeconds);
+  const gel = document.getElementById("gel-time");
+  if (gel) {
+    const safe = Math.max(0, Math.floor(state.exam.remainingSeconds));
+    const mins = Math.ceil(safe / 60);
+    const paused = state.exam.paused ? " (Paused)" : "";
+    gel.textContent =
+      safe < 60 ? `${safe} seconds remaining${paused}` : `${mins} minutes remaining${paused}`;
+    gel.classList.toggle("warning", t.warning);
+  }
   const btn = document.getElementById("exam-timer-btn");
   if (!btn) return;
-  const t = formatTimer(state.exam.remainingSeconds);
   const pauseTag = state.exam.paused ? " (Paused)" : "";
   btn.classList.toggle("warning", t.warning);
   btn.innerHTML = `<span class="coarse">${escapeHtml(t.coarse + pauseTag)}</span><span class="precise">${escapeHtml(t.precise + pauseTag)}</span>`;
@@ -655,10 +664,23 @@ function renderExamView(bookNumber, setNumber, moduleKey, content = null) {
     state.exam.content.parts.find((item) => item.index === part.index);
   const partInstruction = (contentPart && contentPart.instruction) || part.instruction;
 
-  const audioBar = moduleKey === "listening" ? renderListeningAudioHtml(state.exam) : "";
-
   const backBoardHash =
     state.boardMode === "type" ? `#board/type/${state.selectedType}` : "#board/catalogue";
+
+  if (moduleKey === "listening") {
+    const candidateName = bookNumber === 0 ? "Sample" : `Cambridge ${bookNumber} Test ${setNumber}`;
+    root.innerHTML = renderListeningRoomHtml({
+      exam: state.exam,
+      part,
+      parts: mod.parts,
+      candidateName,
+      backHash: backBoardHash,
+    });
+    bindExamEvents();
+    startExamTimer();
+    updateTimerDom();
+    return;
+  }
 
   root.innerHTML = `
     <div class="exam-shell" data-scale="${escapeHtml(state.fontScale)}">
@@ -682,7 +704,6 @@ function renderExamView(bookNumber, setNumber, moduleKey, content = null) {
             <span class="coarse">${escapeHtml(timerInfo.coarse)}</span>
             <span class="precise">${escapeHtml(timerInfo.precise)}</span>
           </button>
-          ${audioBar}
         </div>
 
         <div class="exam-top-right">
@@ -762,6 +783,9 @@ function bindWorkspaceInputs() {
       state.exam.currentQuestion = q;
       document.querySelectorAll(".question-slot").forEach((el) => {
         el.classList.toggle("active", Number(el.dataset.q) === q);
+      });
+      document.querySelectorAll(".gel-qnum").forEach((el) => {
+        el.classList.toggle("current", Number(el.dataset.qnum) === q);
       });
       const paletteMount = document.getElementById("exam-palette-mount");
       if (paletteMount) paletteMount.innerHTML = renderPaletteHtml();
@@ -944,6 +968,30 @@ document.addEventListener("click", (e) => {
 
   if (action === "open-help") {
     helpModal.hidden = false;
+    return;
+  }
+
+  if (action === "finish-test") {
+    const back = btn.dataset.href || "#board/catalogue";
+    if (
+      window.confirm(
+        "You have selected to end this test. Click OK to finish, or Cancel to return to the questions."
+      )
+    ) {
+      window.location.hash = back;
+    }
+    return;
+  }
+
+  if (action === "toggle-script") {
+    const panel = document.getElementById("gel-script");
+    if (panel) panel.hidden = !panel.hidden;
+    return;
+  }
+
+  if (action === "toggle-part-menu") {
+    const menu = document.getElementById("gel-part-menu");
+    if (menu) menu.hidden = !menu.hidden;
     return;
   }
 
