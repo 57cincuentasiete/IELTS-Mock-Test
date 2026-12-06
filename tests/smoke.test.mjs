@@ -299,8 +299,75 @@ const {
   rememberFinish,
 } = await import("../assets/js/attempts.mjs");
 
-function memoryStorage() {
-  const data = new Map();
+// 9. Exercise log: browser storage, time order, test order, and the empty state
+const logJs = fs.readFileSync(path.join(ROOT, "assets", "js", "log.mjs"), "utf8");
+assert.ok(!/style="/.test(logJs), "log.mjs should be free of inline styles");
+assert.match(logJs, /Exercise Log/, "The log entrance must be labelled Exercise Log");
+assert.match(appJs, /renderExerciseLogEntryHtml/, "The main board must show the exercise log entrance");
+assert.match(appJs, /saveAttempt\(buildAttempt/, "Finishing a module must store an attempt");
+assert.match(appJs, /view: "log"/, "The log must be a hash route");
+assert.match(html, /Exercise Log/, "Help and footer must name the exercise log");
+assert.ok(!/style="/.test(fs.readFileSync(path.join(ROOT, "assets", "css", "style.css"), "utf8")));
+
+const {
+  LOG_STORAGE_KEY,
+  buildAttempt,
+  loadAttempts: loadLogAttempts,
+  saveAttempt,
+  formatFinishTime,
+  renderExerciseLogHtml,
+  renderExerciseLogEntryHtml,
+} = await import("../assets/js/log.mjs");
+
+assert.match(renderExerciseLogEntryHtml(0), /href="#log"/);
+assert.match(renderExerciseLogEntryHtml(0), /No finishes yet/);
+assert.match(renderExerciseLogEntryHtml(2), /2 finishes saved in this browser/);
+
+const emptyLog = renderExerciseLogHtml({ attempts: [], mode: "time", backHash: "#board/catalogue" });
+assert.match(emptyLog, /Nothing is finished yet/);
+assert.match(emptyLog, /href="#log\/time"/);
+assert.match(emptyLog, /href="#log\/test"/);
+assert.match(emptyLog, /href="#board\/catalogue"/);
+assert.ok(!/Finish time/.test(emptyLog), "The empty state has no finish table");
+assert.ok(!/style="/.test(emptyLog), "Exercise log markup stays free of inline styles");
+const emptyTestLog = renderExerciseLogHtml({ attempts: [], mode: "test", backHash: "#board/catalogue" });
+assert.match(emptyTestLog, /Nothing is finished yet/);
+assert.match(emptyTestLog, /aria-selected="true" class="parallel-mode-tab active" href="#log\/test"/);
+
+const listeningFinish = buildAttempt(
+  {
+    bookNumber: 12,
+    setNumber: 2,
+    moduleKey: "listening",
+    remainingSeconds: 10 * 60,
+    content: { passage: "Bees in the City are not stored" },
+    answers: { 1: "secret-answer" },
+  },
+  new Date("2026-12-06T15:14:00.000Z")
+);
+assert.equal(listeningFinish.timeSpentSeconds, 20 * 60);
+assert.equal(listeningFinish.practiceLengthLabel, "30 min");
+assert.equal(listeningFinish.band, null);
+assert.equal(listeningFinish.title, "Cambridge IELTS 12 — Test 2");
+const storedBlob = JSON.stringify(listeningFinish);
+assert.ok(!storedBlob.includes("Bees"), "Attempts must not keep passage text");
+assert.ok(!storedBlob.includes("secret-answer"), "Attempts must not keep answers");
+assert.equal(
+  buildAttempt({ bookNumber: 1, setNumber: 1, moduleKey: "listening", remainingSeconds: 0 }),
+  null,
+  "Books outside the catalogue are not logged"
+);
+assert.equal(
+  buildAttempt({ bookNumber: 4, setNumber: 1, moduleKey: "writing", remainingSeconds: -5 }).timeSpentSeconds,
+  60 * 60
+);
+assert.equal(
+  buildAttempt({ bookNumber: 4, setNumber: 1, moduleKey: "writing", remainingSeconds: 999999 }).timeSpentSeconds,
+  0
+);
+
+function memoryStorage(seed) {
+  const data = new Map(seed || []);
   return {
     getItem(key) {
       return data.has(key) ? data.get(key) : null;
@@ -386,8 +453,98 @@ assert.deepEqual(loadAttempts(broken), []);
 
 const finishBlock = appJs.slice(appJs.indexOf('action === "finish-test"'), appJs.indexOf('action === "toggle-script"'));
 assert.ok(finishBlock.indexOf("rememberFinish") > finishBlock.indexOf("window.confirm"), "Finish stores the attempt only after the candidate confirms");
+assert.ok(finishBlock.indexOf("saveAttempt") > finishBlock.indexOf("window.confirm"), "The exercise log is written only after the candidate confirms");
 assert.match(appJs, /type-below-test-meta/, "Test 1–4 lines show the latest finish");
 assert.match(appJs, /type-below-start/, "Start stays beside each test");
 assert.match(appJs, /attempt-band/, "A stored IELTS band is shown beside the finish time");
+
+assert.deepEqual(loadLogAttempts(memoryStorage()), []);
+assert.deepEqual(loadLogAttempts(memoryStorage([[LOG_STORAGE_KEY, "{not json"]])), []);
+assert.deepEqual(loadLogAttempts(memoryStorage([[LOG_STORAGE_KEY, "{\"a\":1}"]])), []);
+
+const logStore = memoryStorage();
+const older = {
+  id: "older",
+  bookNumber: 15,
+  setNumber: 1,
+  moduleKey: "reading",
+  finishedAt: "2026-12-06T15:00:00.000Z",
+  practiceLengthSeconds: 3600,
+  practiceLengthLabel: "60 min",
+  timeSpentSeconds: 600,
+  band: null,
+};
+const newer = {
+  id: "newer",
+  bookNumber: 5,
+  setNumber: 4,
+  moduleKey: "listening",
+  finishedAt: "2026-12-06T16:00:00.000Z",
+  practiceLengthSeconds: 1800,
+  practiceLengthLabel: "30 min",
+  timeSpentSeconds: 20 * 60,
+  band: null,
+};
+const mid = {
+  id: "mid",
+  bookNumber: 5,
+  setNumber: 4,
+  moduleKey: "writing",
+  finishedAt: "2026-12-06T16:30:00.000Z",
+  practiceLengthSeconds: 3600,
+  practiceLengthLabel: "60 min",
+  timeSpentSeconds: 90,
+  band: null,
+};
+assert.equal(saveAttempt(older, logStore).length, 1);
+assert.equal(saveAttempt(newer, logStore).length, 2);
+assert.equal(saveAttempt(mid, logStore).length, 3);
+assert.equal(
+  saveAttempt(
+    { bookNumber: 2, setNumber: 1, moduleKey: "listening", finishedAt: "2026-12-06T17:00:00.000Z" },
+    logStore
+  ).length,
+  3,
+  "A removed book must not be stored"
+);
+assert.equal(loadLogAttempts(logStore).length, 3);
+
+const timeHtml = renderExerciseLogHtml({
+  attempts: loadLogAttempts(logStore),
+  mode: "time",
+  backHash: "#board/catalogue",
+});
+assert.match(timeHtml, /<th scope="col">Test<\/th>/);
+assert.match(timeHtml, /<th scope="col">Finish time<\/th>/);
+assert.match(timeHtml, /<th scope="col">Practice length<\/th>/);
+assert.match(timeHtml, /<th scope="col">Time spent<\/th>/);
+assert.match(timeHtml, /<th scope="col">Band<\/th>/);
+assert.match(timeHtml, /Not scored/);
+assert.match(timeHtml, /30 min/);
+assert.match(timeHtml, /20 min/);
+assert.match(timeHtml, /1 min 30 sec/);
+assert.match(timeHtml, /Cambridge IELTS 5 — Test 4/);
+assert.ok(!/style="/.test(timeHtml));
+const stamp = formatFinishTime(mid.finishedAt);
+assert.ok(!/[&<>]/.test(stamp), stamp);
+assert.ok(timeHtml.includes(stamp), "Time order shows the finish time");
+assert.ok(timeHtml.indexOf('data-attempt-id="mid"') < timeHtml.indexOf('data-attempt-id="newer"'));
+assert.ok(timeHtml.indexOf('data-attempt-id="newer"') < timeHtml.indexOf('data-attempt-id="older"'));
+
+const testHtml = renderExerciseLogHtml({
+  attempts: loadLogAttempts(logStore),
+  mode: "test",
+  backHash: "#board/type/reading",
+});
+assert.match(testHtml, /aria-selected="true" class="parallel-mode-tab active" href="#log\/test"/);
+assert.ok(!/<th scope="col">Test<\/th>/.test(testHtml), "Test order names the test once, above its records");
+assert.ok(testHtml.indexOf("Cambridge IELTS 5") < testHtml.indexOf("Cambridge IELTS 15"));
+const cambridgeFive = testHtml.slice(testHtml.indexOf("Cambridge IELTS 5"), testHtml.indexOf("Cambridge IELTS 15"));
+assert.match(cambridgeFive, /Listening/);
+assert.match(cambridgeFive, /Writing/);
+assert.ok(cambridgeFive.indexOf('data-attempt-id="mid"') < cambridgeFive.indexOf('data-attempt-id="newer"'));
+assert.match(testHtml, /href="#board\/type\/reading"/);
+assert.ok(!testHtml.includes("secret-answer"));
+assert.ok(!testHtml.includes("Bees in the City"));
 
 console.log("PASS  Cambridge 4-21 catalog (72 blank sets), modules, relative paths & CSP checks");
