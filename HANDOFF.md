@@ -2,6 +2,13 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Writing matches the split answer view)
+
+- Writing uses the pale bar, a part card (“You should spend about 20 minutes on
+  this task. Write at least 150 words.”), the prompt on the left, and the
+  answer box with “Word count:” on the right. The bottom bar lists Part 1 and
+  Part 2. The sample task stays the library-visits chart.
+
 ## 2026-12-06 — Grok (Demo pages removed)
 
 - `#demo/listening`, `#demo/reading`, `#demo/writing`, and `#demo/speaking` no

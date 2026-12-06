@@ -21,7 +21,7 @@ import {
   captureListeningPlayback,
   closeListeningUi,
 } from "./listening.mjs";
-import { renderWritingWorkspaceHtml, bindWritingEditor } from "./writing.mjs";
+import { renderWritingWorkspaceHtml, renderWritingRoomHtml, bindWritingEditor } from "./writing.mjs";
 import { renderSpeakingWorkspaceHtml, bindSpeakingRoom, closeSpeakingUi } from "./speaking.mjs";
 import { renderPrepHtml, bindPrep, closePrepUi } from "./prep.mjs";
 import { bindSplit } from "./split.mjs";
@@ -651,6 +651,21 @@ function renderExamView(bookNumber, setNumber, moduleKey, content = null) {
     return;
   }
 
+  if (moduleKey === "writing") {
+    const candidateName = `Cambridge ${bookNumber} Test ${setNumber}`;
+    root.innerHTML = renderWritingRoomHtml({
+      exam: state.exam,
+      part,
+      parts: mod.parts,
+      candidateName,
+      backHash: backBoardHash,
+    });
+    bindExamEvents();
+    startExamTimer();
+    updateTimerDom();
+    return;
+  }
+
   if (moduleKey === "listening") {
     const candidateName = `Cambridge ${bookNumber} Test ${setNumber}`;
     root.innerHTML = renderListeningRoomHtml({
@@ -847,6 +862,7 @@ function bindWorkspaceInputs() {
     bindWritingEditor(state.exam, () => {
       const paletteMount = document.getElementById("exam-palette-mount");
       if (paletteMount) paletteMount.innerHTML = renderPaletteHtml();
+      refreshListeningFooter();
     });
   }
   if (state.exam.moduleKey === "speaking") bindSpeakingRoom();
