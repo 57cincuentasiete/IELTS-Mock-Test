@@ -34,6 +34,8 @@ import {
   renderExerciseLogHtml,
   renderExerciseLogEntryHtml,
 } from "./log.mjs";
+import { collectAnswerKey, scorePaper } from "./score.mjs";
+import { renderResultHtml } from "./result.mjs";
 
 function resolveSet(bookNumber, setNumber) {
   return getTestSet(bookNumber, setNumber);
@@ -156,8 +158,13 @@ function startExamTimer() {
     if (state.exam.remainingSeconds > 0) {
       state.exam.remainingSeconds -= 1;
       updateTimerDom();
+      if (state.exam.remainingSeconds === 0) {
+        stopExamTimer();
+        openMarkedResult();
+      }
     } else {
       stopExamTimer();
+      openMarkedResult();
     }
   }, 1000);
 }
@@ -227,6 +234,22 @@ function parseRoute(hash) {
   if (setMatch) {
     const set = getTestSet(setMatch[1], setMatch[2]);
     if (set) return { view: "set", bookNumber: set.bookNumber, setNumber: set.setNumber };
+  }
+  const fixtureResult = clean.match(/^result\/fixture\/(listening|reading)$/);
+  if (fixtureResult) {
+    return { view: "fixture-result", moduleKey: fixtureResult[1] };
+  }
+  const resultMatch = clean.match(/^result\/(\d+)\/(\d+)\/(listening|reading)$/);
+  if (resultMatch) {
+    const set = getTestSet(resultMatch[1], resultMatch[2]);
+    if (set) {
+      return {
+        view: "result",
+        bookNumber: set.bookNumber,
+        setNumber: set.setNumber,
+        moduleKey: resultMatch[3],
+      };
+    }
   }
   const examMatch = clean.match(/^exam\/(\d+)\/(\d+)\/([a-z]+)$/);
   if (examMatch) {
@@ -1135,27 +1158,34 @@ document.addEventListener("click", (e) => {
   }
 
   if (action === "finish-test") {
+    const exam = state.exam;
+    const markable = exam && (exam.moduleKey === "listening" || exam.moduleKey === "reading");
+    const message = markable
+      ? "You have selected to end this test. Your answers will be marked. Click OK to finish, or Cancel to return to the questions."
+      : "You have selected to end this test. Click OK to finish, or Cancel to return to the questions.";
     const back = btn.dataset.href || "#board/catalogue";
-    if (
-      window.confirm(
-        "You have selected to end this test. Click OK to finish, or Cancel to return to the questions."
-      )
-    ) {
-      if (state.exam) {
+    if (window.confirm(message)) {
+      const marked = markable ? scorePaper(exam.moduleKey, exam.answers, collectAnswerKey(exam.content)) : null;
+      if (exam) {
         try {
           rememberFinish(globalThis.localStorage, {
-            bookNumber: state.exam.bookNumber,
-            setNumber: state.exam.setNumber,
-            moduleKey: state.exam.moduleKey,
+            bookNumber: exam.bookNumber,
+            setNumber: exam.setNumber,
+            moduleKey: exam.moduleKey,
             finishedAt: new Date().toISOString(),
+            band: marked && marked.marked ? marked.band : null,
           });
         } catch {
           /* The finish still leaves the room when storage is unavailable. */
         }
         saveAttempt(buildAttempt(state.exam));
       }
-      if (window.location.hash !== back) {
-        window.location.hash = back;
+      const target = markable
+        ? `#result/${exam.bookNumber}/${exam.setNumber}/${exam.moduleKey}`
+        : back;
+      if (markable) stopExamTimer();
+      if (window.location.hash !== target) {
+        window.location.hash = target;
       } else {
         renderRoute();
       }
@@ -1276,6 +1306,76 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+function openMarkedResult() {
+  const exam = state.exam;
+  if (!exam || (exam.moduleKey !== "listening" && exam.moduleKey !== "reading")) return;
+  const marked = scorePaper(exam.moduleKey, exam.answers, collectAnswerKey(exam.content));
+  try {
+    rememberFinish(globalThis.localStorage, {
+      bookNumber: exam.bookNumber,
+      setNumber: exam.setNumber,
+      moduleKey: exam.moduleKey,
+      finishedAt: new Date().toISOString(),
+      band: marked.marked ? marked.band : null,
+    });
+  } catch {
+    /* The result still opens when storage is unavailable. */
+  }
+  saveAttempt(buildAttempt(exam));
+  const target = `#result/${exam.bookNumber}/${exam.setNumber}/${exam.moduleKey}`;
+  if (window.location.hash !== target) window.location.hash = target;
+}
+
+function renderScoreResult(bookNumber, setNumber, moduleKey) {
+  stopExamTimer();
+  document.body.classList.remove("in-exam");
+  const set = resolveSet(bookNumber, setNumber);
+  const exam = state.exam;
+  const same =
+    exam &&
+    exam.bookNumber === bookNumber &&
+    exam.setNumber === setNumber &&
+    exam.moduleKey === moduleKey;
+  const result = same ? scorePaper(moduleKey, exam.answers, collectAnswerKey(exam.content)) : null;
+  root.innerHTML = renderResultHtml({
+    moduleKey,
+    moduleTitle: MODULES[moduleKey].title,
+    paperTitle: set ? set.fullTitle : "",
+    result,
+    backHash: `#set/${bookNumber}/${setNumber}`,
+    boardHash: boardHash(),
+  });
+}
+
+async function renderFixtureResult(moduleKey) {
+  const requestHash = window.location.hash;
+  stopExamTimer();
+  document.body.classList.remove("in-exam");
+  state.exam = null;
+  let paper = null;
+  let title = "Original marking fixture";
+  try {
+    const res = await fetch("./data/tests/fixtures/marking.json", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      paper = data && data[moduleKey];
+      if (data && data.title) title = data.title;
+    }
+  } catch {
+    paper = null;
+  }
+  if (window.location.hash !== requestHash) return;
+  const result = scorePaper(moduleKey, paper && paper.attempt, paper && paper.answerKey);
+  root.innerHTML = renderResultHtml({
+    moduleKey,
+    moduleTitle: MODULES[moduleKey].title,
+    paperTitle: title,
+    result,
+    backHash: "",
+    boardHash: boardHash(),
+  });
+}
+
 async function renderRoute() {
   closeReadingUi();
   closeListeningUi();
@@ -1294,6 +1394,12 @@ async function renderRoute() {
   } else if (route.view === "log") {
     window.scrollTo(0, 0);
     renderLogView(route.mode);
+  } else if (route.view === "result") {
+    window.scrollTo(0, 0);
+    renderScoreResult(route.bookNumber, route.setNumber, route.moduleKey);
+  } else if (route.view === "fixture-result") {
+    window.scrollTo(0, 0);
+    await renderFixtureResult(route.moduleKey);
   } else if (route.view === "exam") {
     window.scrollTo(0, 0);
     let content = null;

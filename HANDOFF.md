@@ -2,6 +2,20 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Listening and Reading are marked)
+
+- Finish test on Listening or Reading opens `#result/<book>/<test>/<module>`.
+  Each of the 40 questions is one raw mark. The band uses the published
+  Listening table and the published Academic Reading table.
+- A paper needs `answerKey` (or `answer` on each question). Without a key the
+  result screen does not invent a score. Writing and Speaking are not marked.
+- When a band is calculated it is stored on the Test 1–4 finish line. The
+  Exercise Log still records the finish. The book-board pager and the resource
+  library entrance are unchanged.
+- Original fixture, not a published paper: `data/tests/fixtures/marking.json`.
+  `#result/fixture/listening` scores 32/40, band 7.5.
+  `#result/fixture/reading` scores 32/40, band 7.0.
+
 ## 2026-12-06 — Grok (Exercise Log on the main board)
 
 - The board and the footer open `#log`, beside the resource library. Time order
