@@ -1,5 +1,5 @@
-// Reading module: split passage / accordion-question layout, right-click
-// highlighting and draggable sticky notes (modelled on the CD-IELTS reading UI).
+// Reading room: pink bar, part card, passage on the left, questions on the right.
+import { renderListeningFooterHtml } from "./listening.mjs";
 
 function esc(value) {
   return String(value)
@@ -10,7 +10,14 @@ function esc(value) {
     .replace(/'/g, "&#39;");
 }
 
-const DASH = "\u2013";
+function gelRange(text) {
+  return String(text || "").replace(/\s*[–—-]\s*/g, " - ");
+}
+
+const WIFI = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 18a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4.2-2.4 1.4 1.4a4 4 0 0 1 5.6 0l1.4-1.4a6 6 0 0 0-8.4 0zM4.9 12.7l1.4 1.4a8 8 0 0 1 11.4 0l1.4-1.4a10 10 0 0 0-14.2 0zM2 9.8l1.4 1.4a12 12 0 0 1 17.2 0L22 9.8A14 14 0 0 0 2 9.8z"/></svg>`;
+const BELL = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 1 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>`;
+const MENU = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>`;
+const PENCIL = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>`;
 
 export async function loadReadingContent(path) {
   try {
@@ -41,9 +48,9 @@ function controlHtml(def, n, value) {
     const opts =
       def.group.options ||
       (type === "yesno" ? ["YES", "NO", "NOT GIVEN"] : ["TRUE", "FALSE", "NOT GIVEN"]);
-    return `<div class="q-options">${opts
+    return `<div class="gel-choices">${opts
       .map(
-        (o) => `<label class="q-option">
+        (o) => `<label class="gel-choice">
           <input type="radio" class="answer" name="q-${n}" value="${esc(o)}" data-q-input="${n}" ${value === o ? "checked" : ""}>
           <span>${esc(o)}</span>
         </label>`
@@ -53,12 +60,12 @@ function controlHtml(def, n, value) {
 
   if (type === "mcq") {
     const opts = (def.q && def.q.options) || [];
-    return `<div class="q-options">${opts
+    return `<div class="gel-choices">${opts
       .map((o, i) => {
         const letter = String.fromCharCode(65 + i);
-        return `<label class="q-option">
+        return `<label class="gel-choice">
           <input type="radio" class="answer" name="q-${n}" value="${letter}" data-q-input="${n}" ${value === letter ? "checked" : ""}>
-          <span><strong>${letter}</strong> ${esc(o)}</span>
+          <span>${esc(o)}</span>
         </label>`;
       })
       .join("")}</div>`;
@@ -82,25 +89,18 @@ function controlHtml(def, n, value) {
 
 function cardHtml(exam, partIndex, n, def) {
   const value = exam.answers[n] === undefined ? "" : exam.answers[n];
-  const open = n === exam.currentQuestion;
-  const flagged = exam.flagged.has(n);
-  const text = def && def.q && def.q.text ? esc(def.q.text) : "";
-  const preview = !open && value ? `<span class="q-answer-preview">${esc(value)}</span>` : "";
-
-  return `<div id="q-slot-${n}" class="q-card ${open ? "open" : ""} ${value ? "answered" : ""}" data-q="${n}">
-    <div class="q-card-header">
-      <button type="button" class="q-card-toggle" data-action="goto-question" data-part="${partIndex}" data-q="${n}" aria-expanded="${open ? "true" : "false"}">
-        <span class="q-number">${n}</span>
-        <span class="q-text">${text}</span>
-        ${preview}
-      </button>
-      <label class="q-review">
-        <input type="checkbox" data-review-q="${n}" ${flagged ? "checked" : ""}>
-        <span>Review</span>
-      </label>
-    </div>
-    ${open ? `<div class="q-card-body">${controlHtml(def, n, value)}</div>` : ""}
-  </div>`;
+  const raw = def && def.q && def.q.text ? String(def.q.text) : "";
+  const input = `<input type="text" class="answer-input" autocomplete="off" data-q-input="${n}" value="${esc(value || "")}" aria-label="Answer for question ${n}">`;
+  const isGap = !def || def.group.type === "gap";
+  let body = "";
+  if (isGap && /_{3,}/.test(raw)) {
+    body = `<p class="gel-rq-stem"><span class="gel-rq-num">${n}</span> <span>${esc(raw).replace(/_{3,}/, input)}</span></p>`;
+  } else if (isGap) {
+    body = `<p class="gel-rq-stem"><span class="gel-rq-num">${n}</span> <span>${esc(raw)}</span></p>${input}`;
+  } else {
+    body = `<p class="gel-rq-stem"><span class="gel-rq-num">${n}</span> <span>${esc(raw)}</span></p>${controlHtml(def, n, value)}`;
+  }
+  return `<article id="q-slot-${n}" class="gel-rq" data-q="${n}" data-part="${partIndex}">${body}</article>`;
 }
 
 export function renderReadingQuestionsHtml(exam, part) {
@@ -116,7 +116,7 @@ export function renderReadingQuestionsHtml(exam, part) {
     if (!nums.length) continue;
     nums.forEach((n) => defined.add(n));
 
-    const heading = group.heading || `Questions ${nums[0]}${DASH}${nums[nums.length - 1]}`;
+    const heading = gelRange(group.heading || `Questions ${nums[0]} - ${nums[nums.length - 1]}`);
     const list =
       group.type === "select" && group.options
         ? `<ul class="q-group-list">${group.options.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>`
@@ -139,9 +139,7 @@ export function renderReadingQuestionsHtml(exam, part) {
   }
   if (rest.length) {
     const heading =
-      rest.length === 1
-        ? `Question ${rest[0]}`
-        : `Questions ${rest[0]}${DASH}${rest[rest.length - 1]}`;
+      rest.length === 1 ? `Question ${rest[0]}` : `Questions ${rest[0]} - ${rest[rest.length - 1]}`;
     blocks.push(`<section class="q-group">
       <h4 class="q-group-heading">${heading}</h4>
       ${rest.map((n) => cardHtml(exam, part.index, n, null)).join("")}
@@ -163,16 +161,50 @@ export function renderReadingWorkspaceHtml(exam, part) {
         : "";
 
   return `
-    <div class="exam-workspace split reading-split split-part">
+    <div class="exam-workspace split reading-split split-part gel-reading-split">
       <section class="exam-pane reading-text split-left" aria-label="Reading passage">
-        <h2 class="pane-title">Reading Passage ${part.index}</h2>
         <div id="highlightable-content">${passageInner}</div>
       </section>
       <button type="button" class="split-handle" aria-label="Drag to resize the passage and the questions"></button>
       <section class="exam-pane reading-questions split-right" aria-label="Reading questions">
-        <h2 class="pane-title">Questions ${part.range[0]}${DASH}${part.range[1]}</h2>
         <div id="reading-questions-mount">${renderReadingQuestionsHtml(exam, part)}</div>
       </section>
+    </div>
+  `;
+}
+
+export function renderReadingRoomHtml({ exam, part, parts, candidateName, backHash }) {
+  const menu = (parts || [])
+    .map(
+      (item) =>
+        `<button type="button" class="gel-menu-item ${item.index === part.index ? "current" : ""}" data-action="goto-part" data-part="${item.index}">${esc(item.label)}</button>`
+    )
+    .join("");
+  const instruction = `Read the text below and answer questions ${part.range[0]} - ${part.range[1]}.`;
+  return `
+    <div class="exam-shell gel-room">
+      <header class="gel-top">
+        <div class="gel-ident">
+          <div class="gel-name">${esc(candidateName)}</div>
+          <div id="gel-time" class="gel-time">60 minutes remaining</div>
+        </div>
+        <div class="gel-tools">
+          <button type="button" class="gel-finish" data-action="finish-test" data-href="${esc(backHash)}">Finish test</button>
+          <span class="gel-icon-btn" aria-hidden="true">${WIFI}</span>
+          <button type="button" class="gel-icon-btn" data-action="open-help" aria-label="Help">${BELL}</button>
+          <button type="button" class="gel-icon-btn" data-action="toggle-part-menu" aria-label="Parts">${MENU}</button>
+          <button type="button" class="gel-icon-btn" aria-label="Notes">${PENCIL}</button>
+          <div id="gel-part-menu" class="gel-menu" hidden>${menu}</div>
+        </div>
+      </header>
+      <div class="gel-reading-body">
+        <section class="gel-part-card">
+          <h1>${esc(part.label)}</h1>
+          <p>${esc(instruction)}</p>
+        </section>
+        ${renderReadingWorkspaceHtml(exam, part)}
+      </div>
+      ${renderListeningFooterHtml(exam, parts)}
     </div>
   `;
 }

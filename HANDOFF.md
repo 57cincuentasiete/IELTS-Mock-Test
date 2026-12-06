@@ -2,6 +2,19 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Demo pages removed)
+
+- `#demo/listening`, `#demo/reading`, `#demo/writing`, and `#demo/speaking` no
+  longer open a page. The Practice sample row is gone from the board. Sample
+  JSON files remain as content templates.
+
+## 2026-12-06 — Grok (Reading matches the pink split view)
+
+- Reading uses the same pale bar as Listening: name, minutes remaining, Finish
+  test, and the icon cluster. A part card says “Read the text below and answer
+  questions 1 - 13.” The passage is on the left and the questions are a plain
+  list on the right. The sample passage stays “Bees in the City”.
+
 ## 2026-12-06 — Grok (Listening bottom bar)
 
 - Listening now has the bottom bar from the familiarisation view: the open
