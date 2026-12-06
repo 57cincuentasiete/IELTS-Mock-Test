@@ -17,14 +17,18 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
-// 1. Verify Cambridge 1 to 21 catalog structure (21 books * 4 sets = 84 sets)
-assert.equal(BOOK_MIN, 1);
+// 1. Verify Cambridge 4 to 21 catalog structure (18 books * 4 sets = 72 sets)
+assert.equal(BOOK_MIN, 4);
 assert.equal(BOOK_MAX, 21);
 assert.equal(SETS_PER_BOOK, 4);
-assert.equal(CAMBRIDGE_BOOKS.length, 21, "Should list Cambridge 1 through 21");
+assert.equal(CAMBRIDGE_BOOKS.length, 18, "Should list Cambridge 4 through 21");
+assert.equal(getBook(1), null);
+assert.equal(getBook(2), null);
+assert.equal(getBook(3), null);
+assert.equal(getTestSet(1, 1), null);
 
 let totalSets = 0;
-for (let b = 1; b <= 21; b++) {
+for (let b = 4; b <= 21; b++) {
   const book = getBook(b);
   assert.ok(book, `Cambridge ${b} must exist`);
   assert.equal(book.title, `Cambridge IELTS ${b}`);
@@ -38,7 +42,7 @@ for (let b = 1; b <= 21; b++) {
     totalSets += 1;
   }
 }
-assert.equal(totalSets, 84, "Total sets must equal 84");
+assert.equal(totalSets, 72, "Total sets must equal 72");
 
 // 2. Verify all 4 IELTS modules exist
 assert.deepEqual(MODULE_ORDER, ["listening", "reading", "writing", "speaking"]);
@@ -241,4 +245,4 @@ const speakingEmpty = renderSpeakingWorkspaceHtml(
 );
 assert.match(speakingEmpty, /speaking\.parts/);
 
-console.log("PASS  Cambridge 1-21 catalog (84 blank sets), modules, relative paths & CSP checks");
+console.log("PASS  Cambridge 4-21 catalog (72 blank sets), modules, relative paths & CSP checks");
