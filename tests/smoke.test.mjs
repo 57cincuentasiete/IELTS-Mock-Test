@@ -132,7 +132,7 @@ assert.match(html, /Test preparation/, "Help must describe the preparation scree
 
 const { renderPrepHtml } = await import("../assets/js/prep.mjs");
 const { renderListeningWorkspaceHtml, renderListeningRoomHtml } = await import("../assets/js/listening.mjs");
-const { renderWritingWorkspaceHtml } = await import("../assets/js/writing.mjs");
+const { renderWritingWorkspaceHtml, renderWritingRoomHtml } = await import("../assets/js/writing.mjs");
 const { renderSpeakingWorkspaceHtml } = await import("../assets/js/speaking.mjs");
 
 const listeningSample = JSON.parse(
@@ -213,8 +213,18 @@ const writingHtml = renderWritingWorkspaceHtml(
 );
 assert.match(writingHtml, /writing-task1\.svg/);
 assert.match(writingHtml, /split-handle/, "Writing must let the candidate resize the task and the answer");
-assert.match(writingHtml, /At least 150 words/);
-assert.match(writingHtml, /Words: 2/);
+assert.match(writingHtml, /Word count: 2/);
+const writingRoom = renderWritingRoomHtml({
+  exam: { content: writingSample, answers: { 1: "one two" }, currentQuestion: 1, partIndex: 1 },
+  part: MODULES.writing.parts[0],
+  parts: MODULES.writing.parts,
+  candidateName: "Sample",
+  backHash: "#board/catalogue",
+});
+assert.match(writingRoom, /You should spend about 20 minutes on this task\. Write at least 150 words\./);
+assert.match(writingRoom, /class="gel-top"/);
+assert.match(writingRoom, /0 of 1/);
+assert.ok(!/style="/.test(writingRoom), "Writing room stays free of inline styles");
 const writingEmpty = renderWritingWorkspaceHtml({ content: null, answers: {} }, MODULES.writing.parts[1]);
 assert.match(writingEmpty, /writing\.tasks/);
 
