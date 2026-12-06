@@ -287,4 +287,107 @@ assert.match(appJs, /renderLibraryEntranceHtml\(\)/, "The main board must render
 assert.match(appJs, /renderLibraryView\(\)/, "The library route must render the library page");
 assert.match(html, /href="#library"/, "The shell must link to the resource library");
 
+// 8. Finished attempts stay in the browser and the Test 1–4 list can show them.
+const attemptsJs = fs.readFileSync(path.join(ROOT, "assets", "js", "attempts.mjs"), "utf8");
+assert.ok(!/style="/.test(attemptsJs), "attempts.mjs should be free of inline styles");
+const {
+  ATTEMPT_STORAGE_KEY,
+  attemptSummaryParts,
+  formatBand,
+  latestAttempt,
+  loadAttempts,
+  rememberFinish,
+} = await import("../assets/js/attempts.mjs");
+
+function memoryStorage() {
+  const data = new Map();
+  return {
+    getItem(key) {
+      return data.has(key) ? data.get(key) : null;
+    },
+    setItem(key, value) {
+      data.set(key, String(value));
+    },
+  };
+}
+
+const zone = { locale: "en-US", timeZone: "America/Los_Angeles" };
+assert.equal(formatBand(6.5), "6.5");
+assert.equal(formatBand(7), "7.0");
+assert.equal(formatBand(6.2), "");
+assert.equal(formatBand(null), "");
+
+const store = memoryStorage();
+const first = rememberFinish(store, {
+  bookNumber: 5,
+  setNumber: 1,
+  moduleKey: "listening",
+  finishedAt: "2026-12-06T15:10:00.000Z",
+  passage: "Bees in the City",
+  answers: { 1: "TRUE" },
+});
+assert.equal(first.band, null);
+assert.equal(first.finishedAt, "2026-12-06T15:10:00.000Z");
+const raw = store.getItem(ATTEMPT_STORAGE_KEY);
+assert.ok(!raw.includes("Bees"), "A finished attempt must not store question text");
+assert.ok(!raw.includes("TRUE"), "A finished attempt must not store answers");
+assert.ok(!raw.includes("passage"));
+
+const later = rememberFinish(store, {
+  bookNumber: 5,
+  setNumber: 1,
+  moduleKey: "listening",
+  finishedAt: "2026-12-06T18:30:00.000Z",
+  band: 7,
+});
+assert.equal(later.band, 7);
+rememberFinish(store, {
+  bookNumber: 5,
+  setNumber: 1,
+  moduleKey: "reading",
+  finishedAt: "2026-12-06T19:00:00.000Z",
+  band: 8,
+});
+assert.equal(rememberFinish(store, { bookNumber: 1, setNumber: 1, moduleKey: "listening", finishedAt: "2026-12-06T19:00:00.000Z" }), null);
+
+const listeningLatest = latestAttempt(loadAttempts(store), {
+  bookNumber: 5,
+  setNumber: 1,
+  moduleKey: "listening",
+});
+assert.equal(listeningLatest.finishedAt, "2026-12-06T18:30:00.000Z");
+assert.equal(listeningLatest.band, 7);
+const withBand = attemptSummaryParts(listeningLatest, zone);
+assert.equal(withBand.finished, "Finished Dec 6, 2026, 10:30 AM");
+assert.equal(withBand.band, "Band 7.0");
+
+const timeOnly = attemptSummaryParts(
+  latestAttempt(
+    [
+      {
+        bookNumber: 4,
+        setNumber: 2,
+        moduleKey: "writing",
+        finishedAt: "2026-12-06T15:10:00.000Z",
+        band: null,
+      },
+    ],
+    { bookNumber: 4, setNumber: 2, moduleKey: "writing" }
+  ),
+  zone
+);
+assert.equal(timeOnly.finished, "Finished Dec 6, 2026, 7:10 AM");
+assert.equal(timeOnly.band, "");
+assert.equal(attemptSummaryParts(null), null);
+
+const broken = memoryStorage();
+broken.setItem(ATTEMPT_STORAGE_KEY, "{not json");
+assert.deepEqual(loadAttempts(broken), []);
+
+const finishBlock = appJs.slice(appJs.indexOf('action === "finish-test"'), appJs.indexOf('action === "toggle-script"'));
+assert.ok(finishBlock.indexOf("rememberFinish") > finishBlock.indexOf("window.confirm"), "Finish stores the attempt only after the candidate confirms");
+assert.match(appJs, /type-below-test-meta/, "Test 1–4 lines show the latest finish");
+assert.match(appJs, /type-below-start/, "Start stays beside each test");
+assert.match(appJs, /attempt-band/, "A stored IELTS band is shown beside the finish time");
+
 console.log("PASS  Cambridge 4-21 catalog (72 blank sets), modules, relative paths & CSP checks");

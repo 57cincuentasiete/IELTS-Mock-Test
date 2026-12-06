@@ -2,6 +2,14 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Finished attempts on Test 1–4)
+
+- Confirming **Finish test** stores the book, test, module, and finish time in
+  `localStorage` (`ielts.mock.attempts`). Answers and question text are not stored.
+- Show by Type lists Test 1–4 with Start. Each line shows the latest finish time
+  for that paper. The IELTS band is shown only when that attempt already has one.
+- No scoring engine. A missing band leaves the time on its own.
+
 ## 2026-12-06 — Grok (Resource library entrance)
 
 - The main board has a Resource library entrance (`#library`) for questions,
