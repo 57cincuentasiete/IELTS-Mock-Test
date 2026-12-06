@@ -12,7 +12,9 @@ Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
     Speaking** rows.
   - **Mode 2 — Show by Type:** 4 horizontal type tabs (**Listening**, **Reading**,
     **Writing**, **Speaking**), rendering the selected type's practice test list
-    full-width directly below.
+    full-width directly below as clean parallel horizontal lines (`Test 1`–`Test 4`).
+- Removed the extra `1st Level › 2nd Level › 3rd Level` legend bar above the
+  Mode 1 tree.
 
 ## 2026-12-06 — Antigravity (Volume chooser -> Test Set chooser flow)
 

@@ -158,8 +158,6 @@ function renderCatalogueTreeHtml() {
     return `<div class="message info">No Cambridge IELTS volumes match your filter. <button type="button" class="btn btn-sm btn-outline" data-action="reset-filters">Reset filters</button></div>`;
   }
 
-  const hasExpanded = state.expandedBooks.size > 0;
-
   const level1Rows = books
     .map((book) => {
       const bookOpen = state.expandedBooks.has(book.bookNumber);
@@ -249,14 +247,6 @@ function renderCatalogueTreeHtml() {
 
   return `
     <section class="catalogue-tree-section" aria-label="Show by catalogue">
-      <div class="tree-section-bar">
-        <span class="tree-hierarchy-legend">
-          <strong>1st Level:</strong> Cambridge 1–21 &nbsp;&rsaquo;&nbsp;
-          <strong>2nd Level:</strong> Test 1–4 &nbsp;&rsaquo;&nbsp;
-          <strong>3rd Level:</strong> Listening, Reading, Writing &amp; Speaking
-        </span>
-        ${hasExpanded ? `<button type="button" class="btn btn-outline btn-sm" data-action="collapse-all-tree">Collapse All</button>` : ""}
-      </div>
       <div class="catalogue-tree-list">
         ${level1Rows}
       </div>
@@ -301,18 +291,17 @@ function renderTypeModeHtml() {
     const partSummary = activeMod.parts.map((p) => p.label).join(" · ");
     const bookRows = books
       .map((book) => {
-        const testButtons = book.sets
+        const testLines = book.sets
           .map(
             (set) => `<a
-              class="type-below-test-item"
+              class="type-below-test-line"
               href="#exam/${book.bookNumber}/${set.setNumber}/${activeMod.key}"
             >
               <div class="type-below-test-left">
                 <span class="cat-badge">Test ${set.setNumber}</span>
-                <span>
-                  <strong class="type-below-test-name">${escapeHtml(activeMod.title)} — Test ${set.setNumber}</strong>
-                  <small class="cat-subline">${escapeHtml(book.shortTitle)} &middot; ${escapeHtml(partSummary)} &middot; Blank</small>
-                </span>
+                <strong class="type-below-test-name">${escapeHtml(activeMod.title)} &mdash; Test ${set.setNumber}</strong>
+                <span class="type-below-test-meta">${escapeHtml(book.shortTitle)} &middot; ${escapeHtml(partSummary)}</span>
+                <span class="set-status-dot">Blank</span>
               </div>
               <span class="type-below-start">Start &rarr;</span>
             </a>`
@@ -327,8 +316,8 @@ function renderTypeModeHtml() {
             </div>
             <span class="set-status-dot">4 ${escapeHtml(activeMod.title)} Sets</span>
           </div>
-          <div class="type-below-tests-grid">
-            ${testButtons}
+          <div class="type-below-tests-lines">
+            ${testLines}
           </div>
         </article>`;
       })
