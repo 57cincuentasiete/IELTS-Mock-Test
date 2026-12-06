@@ -44,6 +44,26 @@ const root = document.getElementById("main-root");
 const hideScreenModal = document.getElementById("hide-screen-modal");
 const helpModal = document.getElementById("help-modal");
 
+const SEQUENCE_STORAGE_KEY = "ielts-board-sequence";
+
+function readStoredSequence() {
+  try {
+    return sessionStorage.getItem(SEQUENCE_STORAGE_KEY) === "desc" ? "desc" : "asc";
+  } catch {
+    return "asc";
+  }
+}
+
+function rememberSequence(order) {
+  const next = order === "desc" ? "desc" : "asc";
+  state.sortOrder = next;
+  try {
+    sessionStorage.setItem(SEQUENCE_STORAGE_KEY, next);
+  } catch {
+    // Storage can be blocked. The in-memory choice still holds for this visit.
+  }
+}
+
 const state = {
   // Parallel main-page modes: "catalogue" (Mode 1) | "type" (Mode 2)
   boardMode: "catalogue",
@@ -62,7 +82,7 @@ const state = {
   // Shared board filters
   searchQuery: "",
   rangeFilter: "all", // "all" | "1-7" | "8-14" | "15-21"
-  sortOrder: "asc", // "asc" (1 -> 21) | "desc" (21 -> 1)
+  sortOrder: readStoredSequence(), // "asc" (4 -> 21) | "desc" (21 -> 4)
 
   // Active exam state
   exam: null,
@@ -194,14 +214,29 @@ function parseRoute(hash) {
 /* ---------- Shared Book Filtering ---------- */
 
 function getFilteredBooks() {
-  return CAMBRIDGE_BOOKS;
+  const books = CAMBRIDGE_BOOKS.slice();
+  if (state.sortOrder === "desc") books.reverse();
+  return books;
+}
+
+function renderSequenceButtonHtml() {
+  const ascending = state.sortOrder !== "desc";
+  const direction = ascending ? "4 &rarr; 21" : "21 &rarr; 4";
+  const label = ascending
+    ? "Sequence, Cambridge 4 through 21. Switch to 21 through 4."
+    : "Sequence, Cambridge 21 through 4. Switch to 4 through 21.";
+  return `<button
+        type="button"
+        class="page-btn page-nav-btn sequence-btn"
+        data-action="toggle-sequence"
+        aria-label="${label}"
+      >Sequence ${direction}</button>`;
 }
 
 const CAT_BOOKS_PER_PAGE = 7;
 const TYPE_BOOKS_PER_PAGE = 3;
 
 function renderPaginationHtml(currentPage, totalPages, target) {
-  if (totalPages <= 1) return "";
   const pages = [];
   for (let p = 1; p <= totalPages; p++) {
     pages.push(
@@ -237,6 +272,7 @@ function renderPaginationHtml(currentPage, totalPages, target) {
         data-page="${currentPage + 1}"
         ${currentPage >= totalPages ? "disabled" : ""}
       >Next &rarr;</button>
+      ${renderSequenceButtonHtml()}
     </nav>
   `;
 }
@@ -996,6 +1032,18 @@ document.addEventListener("click", (e) => {
     } else {
       state.cataloguePage = page;
     }
+    const modeMount = document.getElementById("board-mode-mount");
+    if (modeMount) {
+      modeMount.innerHTML = renderActiveBoardModeHtml();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    return;
+  }
+
+  if (action === "toggle-sequence") {
+    rememberSequence(state.sortOrder === "desc" ? "asc" : "desc");
+    state.cataloguePage = 1;
+    state.typePage = 1;
     const modeMount = document.getElementById("board-mode-mount");
     if (modeMount) {
       modeMount.innerHTML = renderActiveBoardModeHtml();

@@ -2,6 +2,13 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Board sequence button)
+
+- The book board pager has a Sequence control beside Prev, the page numbers,
+  and Next. It switches the catalogue between Cambridge 4 → 21 and 21 → 4.
+  The choice is stored in sessionStorage for the browser session. Show by
+  Type uses the same book order.
+
 ## 2026-12-06 — Grok (Speaking uses the same exam bar)
 
 - Speaking uses the pale bar, a part card, and the bottom part list. Part 1
