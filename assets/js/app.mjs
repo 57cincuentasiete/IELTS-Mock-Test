@@ -15,6 +15,7 @@ import {
 import {
   renderListeningWorkspaceHtml,
   renderListeningRoomHtml,
+  renderListeningFooterHtml,
   bindListeningPlayer,
   captureListeningPlayback,
   closeListeningUi,
@@ -750,7 +751,26 @@ function renderExamView(bookNumber, setNumber, moduleKey, content = null) {
   startExamTimer();
 }
 
+function refreshListeningFooter() {
+  const footer = document.getElementById("gel-footer");
+  if (!footer || !state.exam || state.exam.moduleKey !== "listening") return;
+  footer.outerHTML = renderListeningFooterHtml(state.exam, MODULES.listening.parts);
+}
+
 function refreshExamSubtree() {
+  if (state.exam.moduleKey === "listening" && document.getElementById("gel-footer")) {
+    refreshListeningFooter();
+    document.querySelectorAll(".gel-qnum").forEach((el) => {
+      el.classList.toggle("current", Number(el.dataset.qnum) === state.exam.currentQuestion);
+    });
+    const activeSlot = document.getElementById(`q-slot-${state.exam.currentQuestion}`);
+    if (activeSlot) {
+      activeSlot.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      const field = activeSlot.querySelector("[data-q-input]");
+      if (field) field.focus({ preventScroll: true });
+    }
+    return;
+  }
   const wsMount = document.getElementById("exam-workspace-mount");
   const paletteMount = document.getElementById("exam-palette-mount");
   const reviewCheckbox = document.getElementById("review-flag-checkbox");
@@ -787,6 +807,7 @@ function bindWorkspaceInputs() {
       document.querySelectorAll(".gel-qnum").forEach((el) => {
         el.classList.toggle("current", Number(el.dataset.qnum) === q);
       });
+      refreshListeningFooter();
       const paletteMount = document.getElementById("exam-palette-mount");
       if (paletteMount) paletteMount.innerHTML = renderPaletteHtml();
       const reviewCheckbox = document.getElementById("review-flag-checkbox");
@@ -799,6 +820,7 @@ function bindWorkspaceInputs() {
       state.exam.answers[q] = input.value;
       const paletteMount = document.getElementById("exam-palette-mount");
       if (paletteMount) paletteMount.innerHTML = renderPaletteHtml();
+      refreshListeningFooter();
     };
     input.addEventListener("input", syncAnswer);
     // Text fields already sync on input. A change listener also fires on blur,

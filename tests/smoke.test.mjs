@@ -117,7 +117,7 @@ assert.match(appJs, /Practice sample/, "The board must offer the practice sample
 assert.match(html, /Test preparation/, "Help must describe the preparation screen");
 
 const { renderPrepHtml } = await import("../assets/js/prep.mjs");
-const { renderListeningWorkspaceHtml } = await import("../assets/js/listening.mjs");
+const { renderListeningWorkspaceHtml, renderListeningRoomHtml } = await import("../assets/js/listening.mjs");
 const { renderWritingWorkspaceHtml } = await import("../assets/js/writing.mjs");
 const { renderSpeakingWorkspaceHtml } = await import("../assets/js/speaking.mjs");
 
@@ -178,6 +178,20 @@ assert.ok(!/style="/.test(listeningPart1), "Listening markup stays free of inlin
 assert.match(listeningHtml, /Practice script/);
 const listeningTail = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[3]);
 assert.match(listeningTail, /id="q-slot-40"/);
+const listeningRoom = renderListeningRoomHtml({
+  exam: { ...listeningExam, partIndex: 1, answers: { 11: "A" } },
+  part: MODULES.listening.parts[0],
+  parts: MODULES.listening.parts,
+  candidateName: "Sample",
+  backHash: "#board/catalogue",
+});
+assert.match(listeningRoom, /class="gel-footer"/, "Listening shows the bottom part bar");
+assert.match(listeningRoom, /gel-footer-num current/);
+assert.match(listeningRoom, /0 of 10/);
+assert.match(listeningRoom, /1 of 10/);
+assert.match(listeningRoom, /data-action="prev-question"/);
+assert.match(listeningRoom, /data-action="next-question"/);
+assert.ok(!/style="/.test(listeningRoom), "Listening room stays free of inline styles");
 
 const writingHtml = renderWritingWorkspaceHtml(
   { content: writingSample, answers: { 1: "one two" } },

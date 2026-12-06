@@ -2,6 +2,12 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Listening bottom bar)
+
+- Listening now has the bottom bar from the familiarisation view: the open
+  part lists its question numbers, the other parts show how many are answered
+  (“0 of 10”), and the arrows sit above the right end of the bar.
+
 ## 2026-12-06 — Grok (Listening answer screen matches the pink view/1 layout)
 
 - Listening uses the pale bar: candidate name, minutes remaining, speaker status,
