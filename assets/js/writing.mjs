@@ -40,12 +40,13 @@ export function renderWritingWorkspaceHtml(exam, part) {
       </div>`;
 
   return `
-    <div class="exam-workspace split writing-split">
-      <section class="exam-pane writing-prompt" aria-label="Writing task prompt">
+    <div class="exam-workspace split writing-split split-part">
+      <section class="exam-pane writing-prompt split-left" aria-label="Writing task prompt">
         <h2 class="pane-title">Writing Task ${part.index}</h2>
         ${promptBody}
       </section>
-      <section class="exam-pane writing-response" aria-label="Writing response editor">
+      <button type="button" class="split-handle" aria-label="Drag to resize the task and the answer"></button>
+      <section class="exam-pane writing-response split-right" aria-label="Writing response editor">
         <div class="writing-editor-wrap">
           <textarea
             id="writing-response-input"

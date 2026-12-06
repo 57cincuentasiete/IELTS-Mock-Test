@@ -1504,7 +1504,13 @@ body.in-exam #site-footer {
   gap: 14px;
   overflow-x: auto;
   flex: 1 1 auto;
+  min-width: 0;
   padding: 2px 0;
+}
+
+.review-check,
+.nav-arrows {
+  flex: 0 0 auto;
 }
 
 .palette-part-group {
@@ -1759,6 +1765,16 @@ body.in-exam #site-footer {
     height: auto;
     flex: 1 1 40%;
     min-height: 0;
+    width: auto;
+  }
+
+  .split-handle {
+    display: none;
+  }
+
+  .split-left {
+    flex-basis: auto;
+    width: auto;
   }
 }
 
@@ -1784,8 +1800,36 @@ body.in-exam #site-footer {
 
 /* ---------- Reading: split passage / accordion questions ---------- */
 
-.reading-split {
-  gap: 14px;
+.reading-split,
+.writing-split {
+  gap: 0;
+  align-items: stretch;
+}
+
+.exam-workspace.split-part .split-left {
+  flex: 0 0 50%;
+  min-width: 0;
+}
+
+.exam-workspace.split-part .split-right {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.split-handle {
+  flex: 0 0 10px;
+  width: 10px;
+  margin: 0 8px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: #b7c3cb;
+  cursor: ew-resize;
+}
+
+.split-handle:hover,
+.split-handle:focus {
+  background: #4279a6;
 }
 
 .reading-split .exam-pane,
@@ -2173,6 +2217,43 @@ body.in-exam #site-footer {
 .audio-seek {
   width: 140px;
   accent-color: #ffffff;
+}
+
+.listening-paper .paper-group {
+  margin-bottom: 22px;
+}
+
+.paper-line,
+.paper-prompt {
+  margin: 0 0 12px;
+  line-height: 1.8;
+}
+
+.paper-line .q-number,
+.paper-prompt .q-number {
+  font-weight: 700;
+  margin-right: 8px;
+}
+
+.listening-paper .answer-input {
+  display: inline-block;
+  width: 9em;
+  max-width: 46%;
+  margin: 0 6px;
+  vertical-align: middle;
+  text-align: center;
+  font-weight: 700;
+}
+
+.paper-line.highlight,
+.paper-question.highlight {
+  background: #e7f1f8;
+  outline: 2px solid #4279a6;
+  padding: 6px 8px;
+}
+
+.paper-question {
+  margin: 0 0 16px;
 }
 
 .listening-figure,

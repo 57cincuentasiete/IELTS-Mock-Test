@@ -22,6 +22,7 @@ import {
 import { renderWritingWorkspaceHtml, bindWritingEditor } from "./writing.mjs";
 import { renderSpeakingWorkspaceHtml, bindSpeakingRoom, closeSpeakingUi } from "./speaking.mjs";
 import { renderPrepHtml, bindPrep, closePrepUi } from "./prep.mjs";
+import { bindSplit } from "./split.mjs";
 
 const DEMO_SET = {
   id: "demo",
@@ -619,7 +620,7 @@ function renderPaletteHtml() {
           <button type="button" class="part-tab-btn" data-action="goto-part" data-part="${part.index}">
             ${escapeHtml(part.label)}
           </button>
-          ${isPartActive ? qBtns.join("") : ""}
+          ${qBtns.join("")}
         </div>
       `;
     })
@@ -733,8 +734,8 @@ function refreshExamSubtree() {
   const paletteMount = document.getElementById("exam-palette-mount");
   const reviewCheckbox = document.getElementById("review-flag-checkbox");
   const qMount = document.getElementById("reading-questions-mount");
-  if ((state.exam.moduleKey === "reading" || state.exam.moduleKey === "listening") && qMount) {
-    const activePart = MODULES[state.exam.moduleKey].parts.find((p) => p.index === state.exam.partIndex);
+  if (state.exam.moduleKey === "reading" && qMount) {
+    const activePart = MODULES.reading.parts.find((p) => p.index === state.exam.partIndex);
     qMount.innerHTML = renderReadingQuestionsHtml(state.exam, activePart);
   } else if (wsMount) {
     wsMount.innerHTML = renderExamWorkspaceHtml();
@@ -747,6 +748,10 @@ function refreshExamSubtree() {
   const activeSlot = document.getElementById(`q-slot-${state.exam.currentQuestion}`);
   if (activeSlot) {
     activeSlot.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (state.exam.moduleKey === "listening") {
+      const field = activeSlot.querySelector("[data-q-input]");
+      if (field) field.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -803,6 +808,9 @@ function bindWorkspaceInputs() {
   }
 
   if (state.exam.moduleKey === "listening") bindListeningPlayer(state.exam);
+  if (state.exam.moduleKey === "reading" || state.exam.moduleKey === "writing") {
+    bindSplit(state.exam.moduleKey);
+  }
   if (state.exam.moduleKey === "writing") {
     bindWritingEditor(state.exam, () => {
       const paletteMount = document.getElementById("exam-palette-mount");

@@ -86,6 +86,7 @@ const exam = {
 const part1 = MODULES.reading.parts[0];
 const workspace = renderReadingWorkspaceHtml(exam, part1);
 assert.match(workspace, /id="highlightable-content"/, "Reading must expose the highlightable passage");
+assert.match(workspace, /split-handle/, "Reading must let the candidate resize the passage and the questions");
 assert.match(workspace, /Bees in the City/, "Reading must render the passage title");
 for (let q = 1; q <= 13; q++) {
   assert.match(workspace, new RegExp(`id="q-slot-${q}"`), `Question ${q} card missing`);
@@ -107,7 +108,8 @@ const prepJs = fs.readFileSync(path.join(ROOT, "assets", "js", "prep.mjs"), "utf
 const listeningJs = fs.readFileSync(path.join(ROOT, "assets", "js", "listening.mjs"), "utf8");
 const writingJs = fs.readFileSync(path.join(ROOT, "assets", "js", "writing.mjs"), "utf8");
 const speakingJs = fs.readFileSync(path.join(ROOT, "assets", "js", "speaking.mjs"), "utf8");
-for (const source of [prepJs, listeningJs, writingJs, speakingJs]) {
+const splitJs = fs.readFileSync(path.join(ROOT, "assets", "js", "split.mjs"), "utf8");
+for (const source of [prepJs, listeningJs, writingJs, speakingJs, splitJs]) {
   assert.ok(!/style="/.test(source), "New modules must stay free of inline style attributes");
 }
 assert.match(appJs, /#prep\//, "Start links must open the preparation screen");
@@ -162,6 +164,11 @@ const listeningExam = {
 const listeningHtml = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[1]);
 assert.match(listeningHtml, /listening-map\.svg/, "Listening part 2 must show the map");
 assert.match(listeningHtml, /id="q-slot-11"/);
+assert.match(listeningHtml, /class="answer answer-select"/, "Listening answers are selects and gaps on the paper");
+assert.ok(!/q-card/.test(listeningHtml), "Listening uses the question paper, not reading accordion cards");
+const listeningPart1 = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[0]);
+assert.match(listeningPart1, /class="answer answer-input"/, "Listening gaps are inline text answers");
+assert.match(listeningPart1, /type="radio"/, "Listening multiple choice uses radios");
 assert.match(listeningHtml, /Practice script/);
 const listeningTail = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[3]);
 assert.match(listeningTail, /id="q-slot-40"/);
@@ -171,6 +178,7 @@ const writingHtml = renderWritingWorkspaceHtml(
   MODULES.writing.parts[0]
 );
 assert.match(writingHtml, /writing-task1\.svg/);
+assert.match(writingHtml, /split-handle/, "Writing must let the candidate resize the task and the answer");
 assert.match(writingHtml, /At least 150 words/);
 assert.match(writingHtml, /Words: 2/);
 const writingEmpty = renderWritingWorkspaceHtml({ content: null, answers: {} }, MODULES.writing.parts[1]);

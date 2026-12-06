@@ -2,6 +2,16 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Answer areas matched to the CD-IELTS test views)
+
+- Listening answers are on the question paper: gaps, radios, and selects in the
+  part that is open, with the current line highlighted. This follows
+  `cdielts.gelielts.cn/tests/view/1`.
+- Reading keeps the passage on the left and accordion questions on the right,
+  and Writing keeps the task on the left and the answer on the right. Both
+  panes can be dragged wider or narrower, as on views 2 and 3.
+- The bottom bar lists every question number, grouped by part.
+
 ## 2026-12-06 — Grok (Test preparation and ready Listening, Writing, Speaking rooms)
 
 - Every Start link now opens `#prep/<book>/<test>/<module>` (sample: `#prep/0/0/<module>`).
