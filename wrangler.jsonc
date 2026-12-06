@@ -20,10 +20,5 @@
   // ]
   "name": "ielts-mock-test",
   "compatibility_date": "2026-12-06",
-  "pages_build_output_dir": ".",
-  "observability": {
-    "enabled": true,
-    "logs": { "enabled": true, "head_sampling_rate": 1 },
-    "traces": { "enabled": true, "head_sampling_rate": 1 }
-  }
+  "pages_build_output_dir": "."
 }

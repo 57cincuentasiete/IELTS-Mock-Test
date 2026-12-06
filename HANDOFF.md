@@ -2,6 +2,12 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Pages production config)
+
+- `wrangler.jsonc` no longer sets `observability`. Cloudflare Pages rejects
+  that field, and the production build stopped before the library entrance
+  and sequence control could go live.
+
 ## 2026-12-06 — Grok (Finished attempts on Test 1–4)
 
 - Confirming **Finish test** stores the book, test, module, and finish time in
