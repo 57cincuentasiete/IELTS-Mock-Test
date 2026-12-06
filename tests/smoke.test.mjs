@@ -69,7 +69,7 @@ assert.ok(!/style="/.test(appJs), "app.mjs should be free of inline styles");
 // 5. Reading UI module: sample content renders accordion questions, radios, inputs and selects
 const readingJs = fs.readFileSync(path.join(ROOT, "assets", "js", "reading.mjs"), "utf8");
 assert.ok(!/style="/.test(readingJs), "reading.mjs should be free of inline styles");
-const { renderReadingWorkspaceHtml, renderReadingQuestionsHtml } = await import(
+const { renderReadingWorkspaceHtml, renderReadingQuestionsHtml, renderReadingRoomHtml } = await import(
   "../assets/js/reading.mjs"
 );
 const sample = JSON.parse(
@@ -102,6 +102,19 @@ assert.match(part3Q, /<select[^>]*data-q-input="27"/, "Select control expected f
 assert.match(part3Q, /id="q-slot-40"/, "Questions without content must still render a generic slot");
 const blank = renderReadingWorkspaceHtml({ ...exam, content: null }, part1);
 assert.match(blank, /id="q-slot-13"/, "Reading without content must still render question slots");
+const readingRoom = renderReadingRoomHtml({
+  exam: { ...exam, partIndex: 1 },
+  part: part1,
+  parts: MODULES.reading.parts,
+  candidateName: "Sample",
+  backHash: "#board/catalogue",
+});
+assert.match(readingRoom, /class="gel-top"/, "Reading uses the pink bar");
+assert.match(readingRoom, /Read the text below and answer questions 1 - 13\./);
+assert.match(readingRoom, /gel-reading-split/);
+assert.match(readingRoom, /Bees in the City/);
+assert.ok(!/q-card/.test(readingRoom), "Reading questions are a list, not accordion cards");
+assert.ok(!/style="/.test(readingRoom), "Reading room stays free of inline styles");
 
 // 6. Preparation screen and Listening / Writing / Speaking rooms
 const prepJs = fs.readFileSync(path.join(ROOT, "assets", "js", "prep.mjs"), "utf8");
@@ -113,11 +126,12 @@ for (const source of [prepJs, listeningJs, writingJs, speakingJs, splitJs]) {
   assert.ok(!/style="/.test(source), "New modules must stay free of inline style attributes");
 }
 assert.match(appJs, /#prep\//, "Start links must open the preparation screen");
-assert.match(appJs, /Practice sample/, "The board must offer the practice sample");
+assert.ok(!/#demo\//.test(appJs), "Demo pages are removed");
+assert.ok(!/Practice sample/.test(appJs), "The practice sample row is removed");
 assert.match(html, /Test preparation/, "Help must describe the preparation screen");
 
 const { renderPrepHtml } = await import("../assets/js/prep.mjs");
-const { renderListeningWorkspaceHtml } = await import("../assets/js/listening.mjs");
+const { renderListeningWorkspaceHtml, renderListeningRoomHtml } = await import("../assets/js/listening.mjs");
 const { renderWritingWorkspaceHtml } = await import("../assets/js/writing.mjs");
 const { renderSpeakingWorkspaceHtml } = await import("../assets/js/speaking.mjs");
 
@@ -147,11 +161,11 @@ assert.match(prepHtml, /id="prep-confirm"/, "Preparation must ask for confirmati
 assert.match(prepHtml, /data-start="#exam\/1\/1\/listening"/);
 
 const speakPrep = renderPrepHtml({
-  set: { fullTitle: "Practice sample" },
+  set: { fullTitle: "Cambridge IELTS 1 — Test 1" },
   mod: MODULES.speaking,
   moduleKey: "speaking",
-  startHash: "#demo/speaking",
-  backHash: "#board",
+  startHash: "#exam/1/1/speaking",
+  backHash: "#set/1/1",
 });
 assert.match(speakPrep, /Microphone check/);
 
@@ -178,6 +192,20 @@ assert.ok(!/style="/.test(listeningPart1), "Listening markup stays free of inlin
 assert.match(listeningHtml, /Practice script/);
 const listeningTail = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[3]);
 assert.match(listeningTail, /id="q-slot-40"/);
+const listeningRoom = renderListeningRoomHtml({
+  exam: { ...listeningExam, partIndex: 1, answers: { 11: "A" } },
+  part: MODULES.listening.parts[0],
+  parts: MODULES.listening.parts,
+  candidateName: "Sample",
+  backHash: "#board/catalogue",
+});
+assert.match(listeningRoom, /class="gel-footer"/, "Listening shows the bottom part bar");
+assert.match(listeningRoom, /gel-footer-num current/);
+assert.match(listeningRoom, /0 of 10/);
+assert.match(listeningRoom, /1 of 10/);
+assert.match(listeningRoom, /data-action="prev-question"/);
+assert.match(listeningRoom, /data-action="next-question"/);
+assert.ok(!/style="/.test(listeningRoom), "Listening room stays free of inline styles");
 
 const writingHtml = renderWritingWorkspaceHtml(
   { content: writingSample, answers: { 1: "one two" } },

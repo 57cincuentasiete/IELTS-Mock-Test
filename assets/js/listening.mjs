@@ -176,6 +176,55 @@ export function renderListeningWorkspaceHtml(exam, part) {
   `;
 }
 
+const PREV_ARROW = `<svg class="gel-arrow-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg>`;
+const NEXT_ARROW = `<svg class="gel-arrow-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 5.4 10 4l8 8-8 8-1.4-1.4L15.2 12z"/></svg>`;
+
+function answeredCount(exam, range) {
+  const answers = (exam && exam.answers) || {};
+  let count = 0;
+  for (let n = range[0]; n <= range[1]; n += 1) {
+    if (String(answers[n] || "").trim()) count += 1;
+  }
+  return count;
+}
+
+export function renderListeningFooterHtml(exam, parts) {
+  const list = parts || [];
+  const current = exam.currentQuestion;
+  const first = list.length ? list[0].range[0] : 1;
+  const last = list.length ? list[list.length - 1].range[1] : 1;
+  const groups = list
+    .map((item) => {
+      const total = item.range[1] - item.range[0] + 1;
+      if (item.index === exam.partIndex) {
+        const nums = [];
+        for (let n = item.range[0]; n <= item.range[1]; n += 1) {
+          const classes = ["gel-footer-num", n === current ? "current" : ""].filter(Boolean).join(" ");
+          nums.push(
+            `<button type="button" class="${classes}" data-action="goto-question" data-part="${item.index}" data-q="${n}">${n}</button>`
+          );
+        }
+        return `<div class="gel-footer-part open">
+          <span class="gel-footer-label">${esc(item.label)}</span>
+          <div class="gel-footer-nums">${nums.join("")}</div>
+        </div>`;
+      }
+      const done = answeredCount(exam, item.range);
+      return `<button type="button" class="gel-footer-part" data-action="goto-part" data-part="${item.index}">
+        <span class="gel-footer-label">${esc(item.label)}</span>
+        <span class="gel-footer-count">${done} of ${total}</span>
+      </button>`;
+    })
+    .join("");
+  return `<footer id="gel-footer" class="gel-footer" aria-label="Question navigation">
+    <div class="gel-arrows">
+      <button type="button" class="gel-arrow" data-action="prev-question" aria-label="Previous question" ${current <= first ? "disabled" : ""}>${PREV_ARROW}</button>
+      <button type="button" class="gel-arrow gel-arrow-next" data-action="next-question" aria-label="Next question" ${current >= last ? "disabled" : ""}>${NEXT_ARROW}</button>
+    </div>
+    <div class="gel-footer-parts">${groups}</div>
+  </footer>`;
+}
+
 export function renderListeningRoomHtml({ exam, part, parts, candidateName, backHash }) {
   const menu = (parts || [])
     .map(
@@ -201,6 +250,7 @@ export function renderListeningRoomHtml({ exam, part, parts, candidateName, back
         </div>
       </header>
       ${renderListeningWorkspaceHtml(exam, part)}
+      ${renderListeningFooterHtml(exam, parts)}
     </div>
   `;
 }
