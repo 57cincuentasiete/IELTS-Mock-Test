@@ -2,6 +2,14 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Content store)
+
+- Questions and answer documents can be stored through `/api/questions` and
+  `/api/answers`. Recording bytes go through `/api/recordings`. In production
+  those use D1 (`CONTENT_DB`) and R2 (`RECORDINGS`); locally `npm run dev`
+  writes `.data/library`. Nothing from a Cambridge book is included. Bind the
+  database and bucket (see README) before the API works on Pages.
+
 ## 2026-12-06 — Grok (Board sequence button)
 
 - The book board pager has a Sequence control beside Prev, the page numbers,
