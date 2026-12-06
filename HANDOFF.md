@@ -2,6 +2,15 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Two-mode main page: Show by Catalogue & Show by Type)
+
+- Updated `#board` to offer 2 switchable modes (`#board/catalogue` and `#board/type`):
+  - **Mode 1 — Show by Catalogue:** 3-column cascading catalogue (1st: Cambridge
+    1–21, 2nd: Test 1–4 for the selected volume, 3rd: Listening, Reading,
+    Writing, and Speaking for the selected test set).
+  - **Mode 2 — Show by Type:** 4 dedicated side-by-side lists for **Listening**,
+    **Reading**, **Writing**, and **Speaking** respectively across Cambridge 1–21.
+
 ## 2026-12-06 — Antigravity (Volume chooser -> Test Set chooser flow)
 
 - Updated the landing view (`#board`) to first display a clean **Volume Chooser**
