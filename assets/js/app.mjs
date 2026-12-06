@@ -11,12 +11,15 @@ const hideScreenModal = document.getElementById("hide-screen-modal");
 const helpModal = document.getElementById("help-modal");
 
 const state = {
-  // Main page mode: "catalogue" (Mode 1) | "type" (Mode 2)
+  // Parallel main-page modes: "catalogue" (Mode 1) | "type" (Mode 2)
   boardMode: "catalogue",
 
-  // Mode 1 (Show by Catalogue) active selections
-  selectedBookNumber: 1,
-  selectedSetNumber: 1,
+  // Mode 1 (Show by Catalogue): 3-level nested expandable tree state
+  expandedBooks: new Set(), // Set of bookNumber (1..21)
+  expandedSets: new Set(), // Set of "bookNumber-setNumber" (e.g. "1-2")
+
+  // Mode 2 (Show by Type): active type tab ("listening" | "reading" | "writing" | "speaking")
+  selectedType: "listening",
 
   // Shared board filters
   searchQuery: "",
@@ -95,12 +98,11 @@ function parseRoute(hash) {
     return { view: "board", mode: "catalogue" };
   }
   if (clean === "board/type") {
-    return { view: "board", mode: "type" };
+    return { view: "board", mode: "type", typeKey: state.selectedType };
   }
-  const volMatch = clean.match(/^volume\/(\d+)$/);
-  if (volMatch) {
-    const book = getBook(volMatch[1]);
-    if (book) return { view: "volume", bookNumber: book.bookNumber };
+  const typeMatch = clean.match(/^board\/type\/([a-z]+)$/);
+  if (typeMatch && MODULES[typeMatch[1]]) {
+    return { view: "board", mode: "type", typeKey: typeMatch[1] };
   }
   const setMatch = clean.match(/^set\/(\d+)\/(\d+)$/);
   if (setMatch) {
@@ -148,199 +150,218 @@ function getFilteredBooks() {
   return list;
 }
 
-/* ---------- Mode 1: Show by Catalogue (3 Cascading Catalogues) ---------- */
+/* ---------- Mode 1: Show by Catalogue (3-Level Nested Directory) ---------- */
 
-function renderCatalogueModeHtml() {
+function renderCatalogueTreeHtml() {
   const books = getFilteredBooks();
   if (books.length === 0) {
     return `<div class="message info">No Cambridge IELTS volumes match your filter. <button type="button" class="btn btn-sm btn-outline" data-action="reset-filters">Reset filters</button></div>`;
   }
 
-  // Ensure selectedBookNumber is visible in filtered list, otherwise fall back to first visible
-  const activeBook =
-    books.find((b) => b.bookNumber === state.selectedBookNumber) || books[0];
-  state.selectedBookNumber = activeBook.bookNumber;
+  const hasExpanded = state.expandedBooks.size > 0;
 
-  const activeSet =
-    activeBook.sets.find((s) => s.setNumber === state.selectedSetNumber) || activeBook.sets[0];
-  state.selectedSetNumber = activeSet.setNumber;
-
-  // Catalogue 1: Cambridge 1 - 21
-  const cat1Items = books
+  const level1Rows = books
     .map((book) => {
-      const isSelected = book.bookNumber === activeBook.bookNumber;
-      return `<button
-        type="button"
-        class="cat-item ${isSelected ? "active" : ""}"
-        data-action="select-cat-book"
-        data-book="${book.bookNumber}"
-        aria-pressed="${isSelected ? "true" : "false"}"
-      >
-        <span class="cat-item-left">
-          <span class="cat-badge">C${book.bookNumber}</span>
-          <span class="cat-item-title">${escapeHtml(book.title)}</span>
-        </span>
-        <span class="cat-item-right">
-          <span class="cat-meta">4 Sets</span>
-          <span class="cat-chevron" aria-hidden="true">&rsaquo;</span>
-        </span>
-      </button>`;
-    })
-    .join("");
+      const bookOpen = state.expandedBooks.has(book.bookNumber);
 
-  // Catalogue 2: Test 1 - 4 for active Cambridge book
-  const cat2Items = activeBook.sets
-    .map((set) => {
-      const isSelected = set.setNumber === activeSet.setNumber;
-      return `<button
-        type="button"
-        class="cat-item cat-set-item ${isSelected ? "active" : ""}"
-        data-action="select-cat-set"
-        data-set="${set.setNumber}"
-        aria-pressed="${isSelected ? "true" : "false"}"
-      >
-        <span class="cat-item-left">
-          <span class="cat-badge">T${set.setNumber}</span>
-          <span>
-            <strong class="cat-item-title">${escapeHtml(set.title)}</strong>
-            <small class="cat-subline">${escapeHtml(activeBook.shortTitle)} &middot; ${set.hasContent ? "Ready" : "Blank"}</small>
+      // 2nd-level catalogue: Test 1 - Test 4
+      let level2Html = "";
+      if (bookOpen) {
+        const setNodes = book.sets
+          .map((set) => {
+            const setKey = `${book.bookNumber}-${set.setNumber}`;
+            const setOpen = state.expandedSets.has(setKey);
+
+            // 3rd-level catalogue: Listening, Reading, Writing, Speaking
+            let level3Html = "";
+            if (setOpen) {
+              const modNodes = MODULE_ORDER.map((mKey) => {
+                const mod = MODULES[mKey];
+                const partSummary = mod.parts.map((p) => p.label).join(" · ");
+                return `<div class="tree-level3-item" data-mod="${escapeHtml(mod.key)}">
+                  <div class="tree-level3-info">
+                    <span class="tree-mod-tag" data-mod="${escapeHtml(mod.key)}">${escapeHtml(mod.title)}</span>
+                    <span class="tree-mod-detail">${escapeHtml(mod.shortTime)} &middot; ${escapeHtml(partSummary)}</span>
+                    <span class="set-status-dot">Blank</span>
+                  </div>
+                  <a class="btn btn-primary btn-sm" href="#exam/${book.bookNumber}/${set.setNumber}/${mod.key}">
+                    Start ${escapeHtml(mod.title)} &rarr;
+                  </a>
+                </div>`;
+              }).join("");
+
+              level3Html = `<div class="tree-level3-list" role="group" aria-label="${escapeHtml(set.fullTitle)} modules">
+                ${modNodes}
+              </div>`;
+            }
+
+            return `<div class="tree-level2-node ${setOpen ? "open" : ""}">
+              <button
+                type="button"
+                class="tree-level2-toggle"
+                data-action="toggle-tree-set"
+                data-book="${book.bookNumber}"
+                data-set="${set.setNumber}"
+                aria-expanded="${setOpen ? "true" : "false"}"
+              >
+                <span class="tree-toggle-left">
+                  <span class="tree-arrow" aria-hidden="true">${setOpen ? "&#9662;" : "&#9656;"}</span>
+                  <span class="cat-badge">Test ${set.setNumber}</span>
+                  <span class="tree-level2-title">${escapeHtml(set.fullTitle)}</span>
+                </span>
+                <span class="tree-toggle-right">
+                  <span class="set-status-dot">${set.hasContent ? "Ready" : "Blank"}</span>
+                  <span class="tree-hint">Listening &middot; Reading &middot; Writing &middot; Speaking</span>
+                </span>
+              </button>
+              ${level3Html}
+            </div>`;
+          })
+          .join("");
+
+        level2Html = `<div class="tree-level2-list" role="group" aria-label="${escapeHtml(book.title)} test sets">
+          ${setNodes}
+        </div>`;
+      }
+
+      return `<div class="tree-level1-node ${bookOpen ? "open" : ""}">
+        <button
+          type="button"
+          class="tree-level1-toggle"
+          data-action="toggle-tree-book"
+          data-book="${book.bookNumber}"
+          aria-expanded="${bookOpen ? "true" : "false"}"
+        >
+          <span class="tree-toggle-left">
+            <span class="tree-arrow" aria-hidden="true">${bookOpen ? "&#9662;" : "&#9656;"}</span>
+            <span class="book-num-badge">CAMBRIDGE ${book.bookNumber}</span>
+            <span class="tree-level1-title">${escapeHtml(book.title)}</span>
           </span>
-        </span>
-        <span class="cat-item-right">
-          <span class="cat-chevron" aria-hidden="true">&rsaquo;</span>
-        </span>
-      </button>`;
+          <span class="tree-toggle-right">
+            <span class="status-badge">4 Test Sets (Test 1–4)</span>
+            <span class="set-status-dot">Contents Blank</span>
+          </span>
+        </button>
+        ${level2Html}
+      </div>`;
     })
     .join("");
-
-  // Catalogue 3: Listening, Reading, Writing, Speaking for active Book + Test
-  const cat3Items = MODULE_ORDER.map((mKey) => {
-    const mod = MODULES[mKey];
-    const partSummary = mod.parts.map((p) => p.label).join(" · ");
-    return `<div class="cat-module-card" data-mod="${escapeHtml(mod.key)}">
-      <div class="cat-module-info">
-        <div class="cat-module-head">
-          <h3 class="cat-module-title">${escapeHtml(mod.title)}</h3>
-          <span class="module-duration">${escapeHtml(mod.shortTime)}</span>
-        </div>
-        <p class="cat-module-parts">${escapeHtml(activeSet.fullTitle)} &middot; ${escapeHtml(partSummary)}</p>
-        <span class="set-status-dot">Contents Blank (Pending Upload)</span>
-      </div>
-      <a class="btn btn-primary btn-sm" href="#exam/${activeBook.bookNumber}/${activeSet.setNumber}/${mod.key}">
-        Start ${escapeHtml(mod.title)} &rarr;
-      </a>
-    </div>`;
-  }).join("");
 
   return `
-    <section class="catalogue-explorer" aria-label="Show by catalogue">
-      <!-- 1st Catalogue: Cambridge 1 - 21 -->
-      <div class="catalogue-col">
-        <div class="catalogue-col-header">
-          <span class="catalogue-step-pill">1</span>
-          <div>
-            <h2>Cambridge 1–21</h2>
-            <p>${books.length} Volume${books.length === 1 ? "" : "s"}</p>
-          </div>
-        </div>
-        <div class="catalogue-col-body" role="list">
-          ${cat1Items}
-        </div>
+    <section class="catalogue-tree-section" aria-label="Show by catalogue">
+      <div class="tree-section-bar">
+        <span class="tree-hierarchy-legend">
+          <strong>1st Level:</strong> Cambridge 1–21 &nbsp;&rsaquo;&nbsp;
+          <strong>2nd Level:</strong> Test 1–4 &nbsp;&rsaquo;&nbsp;
+          <strong>3rd Level:</strong> Listening, Reading, Writing &amp; Speaking
+        </span>
+        ${hasExpanded ? `<button type="button" class="btn btn-outline btn-sm" data-action="collapse-all-tree">Collapse All</button>` : ""}
       </div>
-
-      <!-- 2nd Catalogue: Test 1 - 4 -->
-      <div class="catalogue-col">
-        <div class="catalogue-col-header">
-          <span class="catalogue-step-pill">2</span>
-          <div>
-            <h2>Tests 1–4</h2>
-            <p>${escapeHtml(activeBook.title)}</p>
-          </div>
-        </div>
-        <div class="catalogue-col-body" role="list">
-          ${cat2Items}
-        </div>
-      </div>
-
-      <!-- 3rd Catalogue: Listening, Reading, Writing, Speaking -->
-      <div class="catalogue-col catalogue-col-wide">
-        <div class="catalogue-col-header">
-          <span class="catalogue-step-pill">3</span>
-          <div>
-            <h2>Listening, Reading, Writing &amp; Speaking</h2>
-            <p>${escapeHtml(activeSet.fullTitle)}</p>
-          </div>
-        </div>
-        <div class="catalogue-col-body cat-modules-body">
-          ${cat3Items}
-        </div>
+      <div class="catalogue-tree-list">
+        ${level1Rows}
       </div>
     </section>
   `;
 }
 
-/* ---------- Mode 2: Show by Type (4 Separate Lists) ---------- */
+/* ---------- Mode 2: Show by Type (4 Type Selectors + Selected List Below) ---------- */
 
 function renderTypeModeHtml() {
   const books = getFilteredBooks();
-  if (books.length === 0) {
-    return `<div class="message info">No Cambridge IELTS tests match your filter. <button type="button" class="btn btn-sm btn-outline" data-action="reset-filters">Reset filters</button></div>`;
-  }
-
+  const activeMod = MODULES[state.selectedType] || MODULES.listening;
   const totalTestsShown = books.length * 4;
 
-  const columnsHtml = MODULE_ORDER.map((mKey) => {
+  // Top bar of 4 Type selectors (Listening, Reading, Writing, Speaking)
+  const typeTabsHtml = MODULE_ORDER.map((mKey) => {
     const mod = MODULES[mKey];
-    const groupsHtml = books
+    const isActive = mod.key === activeMod.key;
+    const partCount = mod.parts.length;
+    return `<button
+      type="button"
+      role="tab"
+      aria-selected="${isActive ? "true" : "false"}"
+      class="type-selector-card ${isActive ? "active" : ""}"
+      data-mod="${escapeHtml(mod.key)}"
+      data-action="select-type-tab"
+      data-type="${escapeHtml(mod.key)}"
+    >
+      <div class="type-selector-top">
+        <span class="type-selector-title">${escapeHtml(mod.title)}</span>
+        <span class="module-duration">${escapeHtml(mod.shortTime)}</span>
+      </div>
+      <span class="type-selector-meta">84 Tests (C1–C21) &middot; ${partCount} Parts</span>
+    </button>`;
+  }).join("");
+
+  // Selected type's list shown below
+  let listBelowHtml = "";
+  if (books.length === 0) {
+    listBelowHtml = `<div class="message info">No Cambridge IELTS ${escapeHtml(activeMod.title)} tests match your filter. <button type="button" class="btn btn-sm btn-outline" data-action="reset-filters">Reset filters</button></div>`;
+  } else {
+    const partSummary = activeMod.parts.map((p) => p.label).join(" · ");
+    const bookRows = books
       .map((book) => {
-        const setLinks = book.sets
+        const testButtons = book.sets
           .map(
             (set) => `<a
-              class="type-test-link"
-              href="#exam/${book.bookNumber}/${set.setNumber}/${mod.key}"
-              title="Launch ${escapeHtml(set.fullTitle)} — ${escapeHtml(mod.title)}"
+              class="type-below-test-item"
+              href="#exam/${book.bookNumber}/${set.setNumber}/${activeMod.key}"
             >
-              <span>Test ${set.setNumber}</span>
-              <span class="type-test-arrow">&rarr;</span>
+              <div class="type-below-test-left">
+                <span class="cat-badge">Test ${set.setNumber}</span>
+                <span>
+                  <strong class="type-below-test-name">${escapeHtml(activeMod.title)} — Test ${set.setNumber}</strong>
+                  <small class="cat-subline">${escapeHtml(book.shortTitle)} &middot; ${escapeHtml(partSummary)} &middot; Blank</small>
+                </span>
+              </div>
+              <span class="type-below-start">Start &rarr;</span>
             </a>`
           )
           .join("");
 
-        return `<div class="type-book-group">
-          <div class="type-book-header">
-            <strong>${escapeHtml(book.title)}</strong>
-            <span>4 sets</span>
+        return `<article class="type-below-book-row">
+          <div class="type-below-book-head">
+            <div class="book-title-wrap">
+              <span class="book-num-badge">CAMBRIDGE ${book.bookNumber}</span>
+              <h3>${escapeHtml(book.title)} &mdash; ${escapeHtml(activeMod.title)}</h3>
+            </div>
+            <span class="set-status-dot">4 ${escapeHtml(activeMod.title)} Sets</span>
           </div>
-          <div class="type-book-tests">
-            ${setLinks}
+          <div class="type-below-tests-grid">
+            ${testButtons}
           </div>
-        </div>`;
+        </article>`;
       })
       .join("");
 
-    return `<section class="type-list-col" data-mod="${escapeHtml(mod.key)}" aria-labelledby="type-heading-${escapeHtml(mod.key)}">
-      <header class="type-list-header">
-        <div class="type-list-title-row">
-          <h2 id="type-heading-${escapeHtml(mod.key)}">${escapeHtml(mod.title)}</h2>
-          <span class="module-duration">${escapeHtml(mod.shortTime)}</span>
+    listBelowHtml = `
+      <section class="type-below-panel" data-mod="${escapeHtml(activeMod.key)}" aria-label="${escapeHtml(activeMod.title)} test list">
+        <header class="type-below-header">
+          <div>
+            <h2>${escapeHtml(activeMod.title)} Practice Tests</h2>
+            <p>${totalTestsShown} ${escapeHtml(activeMod.title)} tests shown below (${escapeHtml(activeMod.shortTime)} &middot; ${escapeHtml(partSummary)})</p>
+          </div>
+          <span class="status-badge">Contents Blank &middot; Pending Upload</span>
+        </header>
+        <div class="type-below-list">
+          ${bookRows}
         </div>
-        <p class="type-list-sub">${totalTestsShown} ${escapeHtml(mod.title)} Tests &middot; Blank</p>
-      </header>
-      <div class="type-list-body">
-        ${groupsHtml}
-      </div>
-    </section>`;
-  }).join("");
+      </section>
+    `;
+  }
 
   return `
-    <div class="type-lists-grid" aria-label="Show by test type">
-      ${columnsHtml}
-    </div>
+    <section class="type-mode-section" aria-label="Show by type">
+      <div class="type-selectors-bar" role="tablist" aria-label="Select IELTS test type">
+        ${typeTabsHtml}
+      </div>
+      ${listBelowHtml}
+    </section>
   `;
 }
 
 function renderActiveBoardModeHtml() {
-  return state.boardMode === "type" ? renderTypeModeHtml() : renderCatalogueModeHtml();
+  return state.boardMode === "type" ? renderTypeModeHtml() : renderCatalogueTreeHtml();
 }
 
 function renderBoardView() {
@@ -352,41 +373,34 @@ function renderBoardView() {
 
   root.innerHTML = `
     <div class="container board-page">
-      <div class="message info" role="status">
-        <strong>Cambridge IELTS 1–21 Mock Test Directory:</strong> Switch between <strong>Mode 1 (Show by Catalogue)</strong> and <strong>Mode 2 (Show by Type)</strong> below. Test contents are currently blank awaiting upload.
-      </div>
+      <!-- Two Parallel Modes Bar -->
+      <nav class="parallel-modes-bar" role="tablist" aria-label="Browse mode">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="${isCat ? "true" : "false"}"
+          class="parallel-mode-tab ${isCat ? "active" : ""}"
+          data-action="switch-mode"
+          data-mode="catalogue"
+        >
+          <span class="parallel-mode-title">Mode 1: Show by Catalogue</span>
+          <span class="parallel-mode-sub">Cambridge 1–21 &rsaquo; Test 1–4 &rsaquo; Listening / Reading / Writing / Speaking</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="${!isCat ? "true" : "false"}"
+          class="parallel-mode-tab ${!isCat ? "active" : ""}"
+          data-action="switch-mode"
+          data-mode="type"
+        >
+          <span class="parallel-mode-title">Mode 2: Show by Type</span>
+          <span class="parallel-mode-sub">4 Lists: Listening, Reading, Writing &amp; Speaking (shown below)</span>
+        </button>
+      </nav>
 
-      <section class="board-hero-card" aria-label="Main board mode and filter controls">
-        <div class="board-hero-top">
-          <div>
-            <h1>Cambridge IELTS 1–21 Practice Board</h1>
-            <p class="board-subtitle">21 Volumes &middot; 4 Test Sets Each &middot; Listening, Reading, Writing &amp; Speaking</p>
-          </div>
-          <div class="mode-switcher" role="tablist" aria-label="Display mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected="${isCat ? "true" : "false"}"
-              class="mode-tab-btn ${isCat ? "active" : ""}"
-              data-action="switch-mode"
-              data-mode="catalogue"
-            >
-              Mode 1: Show by Catalogue
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="${!isCat ? "true" : "false"}"
-              class="mode-tab-btn ${!isCat ? "active" : ""}"
-              data-action="switch-mode"
-              data-mode="type"
-            >
-              Mode 2: Show by Type
-            </button>
-          </div>
-        </div>
-
-        <div class="board-controls">
+      <section class="board-hero-card" aria-label="Filter controls">
+        <div class="board-controls board-controls-compact">
           <div class="control-group">
             <label for="book-search-input">Filter:</label>
             <input
@@ -441,13 +455,7 @@ function renderBoardView() {
   });
 }
 
-/* ---------- Secondary Direct Routes (#volume/<book> & #set/<book>/<test>) ---------- */
-
-function renderVolumeView(bookNumber) {
-  state.boardMode = "catalogue";
-  state.selectedBookNumber = bookNumber;
-  renderBoardView();
-}
+/* ---------- Set Overview (#set/<book>/<test>) ---------- */
 
 function renderSetOverview(bookNumber, setNumber) {
   stopExamTimer();
@@ -487,7 +495,8 @@ function renderSetOverview(bookNumber, setNumber) {
     </article>`;
   }).join("");
 
-  const backHash = state.boardMode === "type" ? "#board/type" : "#board/catalogue";
+  const backHash =
+    state.boardMode === "type" ? `#board/type/${state.selectedType}` : "#board/catalogue";
 
   root.innerHTML = `
     <div class="container set-overview-page">
@@ -518,8 +527,8 @@ function renderSetOverview(bookNumber, setNumber) {
 function initExamState(bookNumber, setNumber, moduleKey) {
   const mod = MODULES[moduleKey];
   const firstPart = mod.parts[0];
-  state.selectedBookNumber = bookNumber;
-  state.selectedSetNumber = setNumber;
+  state.expandedBooks.add(bookNumber);
+  state.expandedSets.add(`${bookNumber}-${setNumber}`);
   state.exam = {
     bookNumber,
     setNumber,
@@ -754,7 +763,8 @@ function renderExamView(bookNumber, setNumber, moduleKey) {
         </div>`
       : "";
 
-  const backBoardHash = state.boardMode === "type" ? "#board/type" : "#board/catalogue";
+  const backBoardHash =
+    state.boardMode === "type" ? `#board/type/${state.selectedType}` : "#board/catalogue";
 
   root.innerHTML = `
     <div class="exam-shell" data-scale="${escapeHtml(state.fontScale)}">
@@ -913,7 +923,8 @@ document.addEventListener("click", (e) => {
   if (action === "switch-mode") {
     const mode = btn.dataset.mode === "type" ? "type" : "catalogue";
     state.boardMode = mode;
-    const targetHash = mode === "type" ? "#board/type" : "#board/catalogue";
+    const targetHash =
+      mode === "type" ? `#board/type/${state.selectedType}` : "#board/catalogue";
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
     } else {
@@ -922,17 +933,52 @@ document.addEventListener("click", (e) => {
     return;
   }
 
-  if (action === "select-cat-book") {
-    state.selectedBookNumber = Number(btn.dataset.book);
+  if (action === "toggle-tree-book") {
+    const bookNum = Number(btn.dataset.book);
+    if (state.expandedBooks.has(bookNum)) {
+      state.expandedBooks.delete(bookNum);
+    } else {
+      state.expandedBooks.add(bookNum);
+    }
     const modeMount = document.getElementById("board-mode-mount");
-    if (modeMount) modeMount.innerHTML = renderCatalogueModeHtml();
+    if (modeMount) modeMount.innerHTML = renderCatalogueTreeHtml();
     return;
   }
 
-  if (action === "select-cat-set") {
-    state.selectedSetNumber = Number(btn.dataset.set);
+  if (action === "toggle-tree-set") {
+    const bookNum = Number(btn.dataset.book);
+    const setNum = Number(btn.dataset.set);
+    const key = `${bookNum}-${setNum}`;
+    if (state.expandedSets.has(key)) {
+      state.expandedSets.delete(key);
+    } else {
+      state.expandedSets.add(key);
+    }
     const modeMount = document.getElementById("board-mode-mount");
-    if (modeMount) modeMount.innerHTML = renderCatalogueModeHtml();
+    if (modeMount) modeMount.innerHTML = renderCatalogueTreeHtml();
+    return;
+  }
+
+  if (action === "collapse-all-tree") {
+    state.expandedBooks.clear();
+    state.expandedSets.clear();
+    const modeMount = document.getElementById("board-mode-mount");
+    if (modeMount) modeMount.innerHTML = renderCatalogueTreeHtml();
+    return;
+  }
+
+  if (action === "select-type-tab") {
+    const tKey = btn.dataset.type;
+    if (MODULES[tKey]) {
+      state.selectedType = tKey;
+      const targetHash = `#board/type/${tKey}`;
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      } else {
+        const modeMount = document.getElementById("board-mode-mount");
+        if (modeMount) modeMount.innerHTML = renderTypeModeHtml();
+      }
+    }
     return;
   }
 
@@ -1051,10 +1097,7 @@ document.addEventListener("keydown", (e) => {
 
 function renderRoute() {
   const route = parseRoute(window.location.hash);
-  if (route.view === "volume") {
-    window.scrollTo(0, 0);
-    renderVolumeView(route.bookNumber);
-  } else if (route.view === "set") {
+  if (route.view === "set") {
     window.scrollTo(0, 0);
     renderSetOverview(route.bookNumber, route.setNumber);
   } else if (route.view === "exam") {
@@ -1062,6 +1105,7 @@ function renderRoute() {
     renderExamView(route.bookNumber, route.setNumber, route.moduleKey);
   } else {
     state.boardMode = route.mode || state.boardMode;
+    if (route.typeKey) state.selectedType = route.typeKey;
     renderBoardView();
   }
 }
