@@ -2,6 +2,13 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Grok (Resource library entrance)
+
+- The main board has a Resource library entrance (`#library`) for questions,
+  recordings, and answers. Each shelf is empty. This page does not score,
+  log exercises, or add a finish-time row. The sequence control and the
+  content store are unchanged.
+
 ## 2026-12-06 — Grok (Content store)
 
 - Questions and answer documents can be stored through `/api/questions` and
