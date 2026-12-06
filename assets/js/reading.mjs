@@ -163,12 +163,13 @@ export function renderReadingWorkspaceHtml(exam, part) {
         : "";
 
   return `
-    <div class="exam-workspace split reading-split">
-      <section class="exam-pane reading-text" aria-label="Reading passage">
+    <div class="exam-workspace split reading-split split-part">
+      <section class="exam-pane reading-text split-left" aria-label="Reading passage">
         <h2 class="pane-title">Reading Passage ${part.index}</h2>
         <div id="highlightable-content">${passageInner}</div>
       </section>
-      <section class="exam-pane reading-questions" aria-label="Reading questions">
+      <button type="button" class="split-handle" aria-label="Drag to resize the passage and the questions"></button>
+      <section class="exam-pane reading-questions split-right" aria-label="Reading questions">
         <h2 class="pane-title">Questions ${part.range[0]}${DASH}${part.range[1]}</h2>
         <div id="reading-questions-mount">${renderReadingQuestionsHtml(exam, part)}</div>
       </section>

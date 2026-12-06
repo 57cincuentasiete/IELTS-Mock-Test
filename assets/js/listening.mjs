@@ -1,0 +1,301 @@
+// Listening answer paper: one part at a time, with the answer typed into the question
+// (form gaps, radios, and selects), matching the CD-IELTS listening view.
+
+function esc(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function gelRange(text) {
+  return String(text || "").replace(/\s*[–—-]\s*/g, " - ");
+}
+
+const SPEAKER = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3zm11.5 3a3.5 3.5 0 0 0-2-3.15v6.3A3.5 3.5 0 0 0 14.5 12zM12 4.1v2.06a6 6 0 0 1 0 11.68v2.06a8 8 0 0 0 0-15.8z"/></svg>`;
+const WIFI = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 18a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4.2-2.4 1.4 1.4a4 4 0 0 1 5.6 0l1.4-1.4a6 6 0 0 0-8.4 0zM4.9 12.7l1.4 1.4a8 8 0 0 1 11.4 0l1.4-1.4a10 10 0 0 0-14.2 0zM2 9.8l1.4 1.4a12 12 0 0 1 17.2 0L22 9.8A14 14 0 0 0 2 9.8z"/></svg>`;
+const BELL = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 1 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>`;
+const MENU = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>`;
+const PENCIL = `<svg class="gel-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>`;
+
+export function renderListeningAudioHtml(exam) {
+  const src = exam.content && exam.content.audio ? String(exam.content.audio) : "";
+  const has = Boolean(src);
+  return `
+    <div class="gel-audio">
+      <button type="button" id="listening-play" class="gel-icon-btn" aria-label="${has ? "Play audio" : "No recording"}" ${has ? "" : "disabled"}>
+        ${SPEAKER}
+      </button>
+      <span id="listening-audio-note">${has ? "Audio is paused" : "No recording"}</span>
+    </div>
+  `;
+}
+
+function answerValue(exam, n) {
+  return exam.answers[n] === undefined ? "" : String(exam.answers[n]);
+}
+
+function textInput(exam, n) {
+  const value = answerValue(exam, n);
+  return `<input type="text" class="answer answer-input" autocomplete="off" data-q-input="${n}" data-answer-id="${n}" value="${esc(value)}" aria-label="Answer for question ${n}">`;
+}
+
+function numberBox(exam, n) {
+  const current = n === exam.currentQuestion ? " current" : "";
+  return `<span class="gel-qnum${current}" data-qnum="${n}">${n}</span>`;
+}
+
+function gapLine(exam, n, text) {
+  const source = text || `Question ${n}`;
+  const html = /_{3,}/.test(source)
+    ? esc(source).replace(/_{3,}/, textInput(exam, n))
+    : `${esc(source)} ${textInput(exam, n)}`;
+  return `<article id="q-slot-${n}" class="gel-q" data-q="${n}">
+    <p class="gel-stem">${numberBox(exam, n)} ${html}</p>
+  </article>`;
+}
+
+function choiceBlock(exam, n, text, options, mode) {
+  const value = answerValue(exam, n);
+  let controls = "";
+  if (mode === "select") {
+    controls = `<select class="answer answer-select" data-q-input="${n}" data-answer-id="${n}" aria-label="Answer for question ${n}">
+      <option value="">Select</option>
+      ${options
+        .map((option) => {
+          const key = String(option).split(/\s+/)[0];
+          return `<option value="${esc(key)}" ${value === key ? "selected" : ""}>${esc(option)}</option>`;
+        })
+        .join("")}
+    </select>`;
+  } else {
+    controls = `<div class="gel-choices">${options
+      .map((option, index) => {
+        const letter = mode === "plain" ? String(option) : String.fromCharCode(65 + index);
+        return `<label class="gel-choice">
+          <input type="radio" class="answer" name="q-${n}" value="${esc(letter)}" data-q-input="${n}" data-question-id="${n}" ${value === letter ? "checked" : ""}>
+          <span>${esc(option)}</span>
+        </label>`;
+      })
+      .join("")}</div>`;
+  }
+  return `<article id="q-slot-${n}" class="gel-q" data-q="${n}">
+    <p class="gel-stem">${numberBox(exam, n)} <span>${esc(text || "")}</span></p>
+    ${controls}
+  </article>`;
+}
+
+function groupBlock(exam, part, group) {
+  const questions = (group.questions || []).filter(
+    (question) => question.number >= part.range[0] && question.number <= part.range[1]
+  );
+  if (!questions.length) return { html: "", used: [] };
+  const heading = gelRange(
+    group.heading || `Questions ${questions[0].number} - ${questions[questions.length - 1].number}`
+  );
+  const optionList =
+    group.type === "select" && group.options
+      ? `<ul class="q-group-list">${group.options.map((option) => `<li>${esc(option)}</li>`).join("")}</ul>`
+      : "";
+  const cards = questions
+    .map((question) => {
+      if (group.type === "mcq") {
+        return choiceBlock(exam, question.number, question.text, question.options || [], "mcq");
+      }
+      if (group.type === "tfng" || group.type === "yesno") {
+        const options =
+          group.options ||
+          (group.type === "yesno" ? ["YES", "NO", "NOT GIVEN"] : ["TRUE", "FALSE", "NOT GIVEN"]);
+        return choiceBlock(exam, question.number, question.text, options, "plain");
+      }
+      if (group.type === "select") {
+        return choiceBlock(exam, question.number, question.text, group.options || [], "select");
+      }
+      return gapLine(exam, question.number, question.text);
+    })
+    .join("");
+  return {
+    html: `<section class="gel-group">
+      <h2>${esc(heading)}</h2>
+      ${group.instruction ? `<p class="gel-instruction">${esc(group.instruction)}</p>` : ""}
+      ${optionList}
+      <div class="gel-grid">${cards}</div>
+    </section>`,
+    used: questions.map((question) => question.number),
+  };
+}
+
+function paperHtml(exam, part) {
+  const cpart =
+    exam.content && exam.content.parts && exam.content.parts.find((item) => item.index === part.index);
+  const used = new Set();
+  const blocks = [];
+  for (const group of (cpart && cpart.groups) || []) {
+    const rendered = groupBlock(exam, part, group);
+    rendered.used.forEach((number) => used.add(number));
+    if (rendered.html) blocks.push(rendered.html);
+  }
+  const rest = [];
+  for (let n = part.range[0]; n <= part.range[1]; n += 1) {
+    if (!used.has(n)) rest.push(gapLine(exam, n, `Question ${n} ______`));
+  }
+  if (rest.length) {
+    blocks.push(`<section class="gel-group"><div class="gel-grid">${rest.join("")}</div></section>`);
+  }
+  return blocks.join("");
+}
+
+export function renderListeningWorkspaceHtml(exam, part) {
+  const cpart =
+    exam.content && exam.content.parts && exam.content.parts.find((item) => item.index === part.index);
+  const figure =
+    cpart && cpart.figure
+      ? `<figure class="listening-figure"><img src="${esc(cpart.figure)}" alt="${esc(cpart.figureAlt || "Listening diagram")}"></figure>`
+      : "";
+  const script =
+    cpart && cpart.script && !(exam.content && exam.content.audio)
+      ? `<p class="practice-script">Shown because this sample has no audio file yet. A recorded test hides the script.</p>
+          <pre class="practice-script-body">${esc(cpart.script)}</pre>`
+      : "";
+
+  return `
+    <div class="gel-scroll">
+      <section class="gel-part-card">
+        <h1>${esc(part.label)}</h1>
+        <p>${esc(gelRange(part.instruction))}</p>
+      </section>
+      ${figure}
+      <div class="gel-paper" aria-label="Listening questions">${paperHtml(exam, part)}</div>
+      <aside id="gel-script" class="gel-script" hidden>
+        <h2>Practice script</h2>
+        ${script || "<p>No script for this part.</p>"}
+      </aside>
+    </div>
+  `;
+}
+
+export function renderListeningRoomHtml({ exam, part, parts, candidateName, backHash }) {
+  const menu = (parts || [])
+    .map(
+      (item) =>
+        `<button type="button" class="gel-menu-item ${item.index === part.index ? "current" : ""}" data-action="goto-part" data-part="${item.index}">${esc(item.label)}</button>`
+    )
+    .join("");
+  return `
+    <div class="exam-shell gel-room">
+      <header class="gel-top">
+        <div class="gel-ident">
+          <div class="gel-name">${esc(candidateName)}</div>
+          <div id="gel-time" class="gel-time">30 minutes remaining</div>
+        </div>
+        ${renderListeningAudioHtml(exam)}
+        <div class="gel-tools">
+          <button type="button" class="gel-finish" data-action="finish-test" data-href="${esc(backHash)}">Finish test</button>
+          <span class="gel-icon-btn" aria-hidden="true">${WIFI}</span>
+          <button type="button" class="gel-icon-btn" data-action="open-help" aria-label="Help">${BELL}</button>
+          <button type="button" class="gel-icon-btn" data-action="toggle-part-menu" aria-label="Parts">${MENU}</button>
+          <button type="button" class="gel-icon-btn" data-action="toggle-script" aria-label="Notes">${PENCIL}</button>
+          <div id="gel-part-menu" class="gel-menu" hidden>${menu}</div>
+        </div>
+      </header>
+      ${renderListeningWorkspaceHtml(exam, part)}
+    </div>
+  `;
+}
+
+let audioEl = null;
+let seeking = false;
+
+function paintAudio() {
+  if (!audioEl || !audioEl.getAttribute("src")) return;
+  const note = document.getElementById("listening-audio-note");
+  const playBtn = document.getElementById("listening-play");
+  if (note) note.textContent = audioEl.paused ? "Audio is paused" : "Audio is playing";
+  if (playBtn) playBtn.setAttribute("aria-label", audioEl.paused ? "Play audio" : "Pause audio");
+}
+
+function ensureAudio(src) {
+  if (!audioEl) {
+    audioEl = document.createElement("audio");
+    audioEl.id = "listening-audio";
+    audioEl.preload = "metadata";
+    document.body.appendChild(audioEl);
+    audioEl.addEventListener("timeupdate", paintAudio);
+    audioEl.addEventListener("play", paintAudio);
+    audioEl.addEventListener("pause", paintAudio);
+    audioEl.addEventListener("ended", () => {
+      const note = document.getElementById("listening-audio-note");
+      if (note) note.textContent = "End of recording";
+      paintAudio();
+    });
+    audioEl.addEventListener("error", () => {
+      const note = document.getElementById("listening-audio-note");
+      const playBtn = document.getElementById("listening-play");
+      if (note) note.textContent = "The audio file could not be played";
+      if (playBtn) playBtn.disabled = true;
+    });
+  }
+  if (src && audioEl.getAttribute("src") !== src) audioEl.src = src;
+  return audioEl;
+}
+
+export function captureListeningPlayback(exam) {
+  if (!audioEl || !exam) return;
+  exam.audioTime = audioEl.currentTime || 0;
+  exam.audioPlaying = !audioEl.paused && !audioEl.ended;
+  if (Number.isFinite(audioEl.volume)) exam.audioVolume = audioEl.volume;
+}
+
+export function closeListeningUi() {
+  if (!audioEl) return;
+  audioEl.pause();
+  audioEl.remove();
+  audioEl = null;
+  seeking = false;
+}
+
+export function bindListeningPlayer(exam) {
+  const playBtn = document.getElementById("listening-play");
+  if (!playBtn || playBtn.dataset.bound === "1") return;
+  playBtn.dataset.bound = "1";
+
+  const src = exam.content && exam.content.audio ? String(exam.content.audio) : "";
+  const audio = ensureAudio(src);
+  audio.volume = exam.audioVolume ?? 0.8;
+  const seek = document.getElementById("listening-seek");
+  const volume = document.getElementById("listening-volume");
+
+  playBtn.addEventListener("click", () => {
+    if (!audio.src) return;
+    if (audio.paused) audio.play().catch(() => {});
+    else audio.pause();
+    paintAudio();
+  });
+
+  if (seek) {
+    seek.addEventListener("pointerdown", () => {
+      seeking = true;
+    });
+    seek.addEventListener("input", () => {
+      if (!Number.isFinite(audio.duration) || !audio.duration) return;
+      audio.currentTime = (Number(seek.value) / 1000) * audio.duration;
+      paintAudio();
+    });
+    const release = () => {
+      seeking = false;
+    };
+    seek.addEventListener("change", release);
+    seek.addEventListener("pointerup", release);
+  }
+
+  if (volume) {
+    volume.addEventListener("input", () => {
+      audio.volume = Number(volume.value) / 100;
+      exam.audioVolume = audio.volume;
+    });
+  }
+
+  paintAudio();
+}

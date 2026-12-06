@@ -1,0 +1,168 @@
+{
+  "module": "listening",
+  "title": "Listening Sample",
+  "note": "Original practice script. Attach an audio file with the audio field when a recording is ready. This file is a template for listening content inside data/tests/cambridge-<n>/test-<m>.json.",
+  "audio": "",
+  "parts": [
+    {
+      "index": 1,
+      "instruction": "Listen and answer questions 1–10.",
+      "script": "Receptionist: Good morning, Riverside Community Centre.\nMaya: Hello. I'd like to book the Saturday pottery workshop. My family name is Chen, C-H-E-N. Maya Chen.\nReceptionist: The Saturday class is hand-building, and it starts at ten. How many places shall I reserve?\nMaya: Two, please. My mobile number is 07700 900218.\nReceptionist: The fee is twelve pounds each, and that includes the clay and the apron. You only need to bring a bottle of water.",
+      "groups": [
+        {
+          "type": "mcq",
+          "heading": "Questions 1–6",
+          "instruction": "Choose the correct answer.",
+          "questions": [
+            {
+              "number": 1,
+              "text": "Maya is calling to book a class on",
+              "options": ["Friday.", "Saturday.", "Sunday."]
+            },
+            {
+              "number": 2,
+              "text": "The workshop is",
+              "options": ["painting.", "hand-building.", "glazing."]
+            },
+            {
+              "number": 3,
+              "text": "The class starts at",
+              "options": ["nine.", "ten.", "eleven."]
+            },
+            {
+              "number": 4,
+              "text": "Maya wants to reserve",
+              "options": ["one place.", "two places.", "four places."]
+            },
+            {
+              "number": 5,
+              "text": "One place costs",
+              "options": ["£10.", "£12.", "£20."]
+            },
+            {
+              "number": 6,
+              "text": "The fee includes",
+              "options": ["an apron.", "a bottle of water.", "a kiln."]
+            }
+          ]
+        },
+        {
+          "type": "gap",
+          "heading": "Questions 7–10",
+          "instruction": "Complete the form. Write ONE WORD AND/OR A NUMBER for each answer.",
+          "questions": [
+            { "number": 7, "text": "Family name: ______" },
+            { "number": 8, "text": "Mobile number: ______" },
+            { "number": 9, "text": "Maya should bring a bottle of ______." },
+            { "number": 10, "text": "The call is to a community ______." }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "instruction": "Questions 11–20. Label the map and complete the notes.",
+      "figure": "./data/tests/sample/listening-map.svg",
+      "figureAlt": "Simple map of a park with six lettered locations",
+      "script": "Guide: Welcome to the new riverside path. The ticket hut is at A, beside the north gate. The repair stand is at C, just south of the bridge. Picnic tables are at E, under the trees on the east side. Please stay off the closed steps at F.",
+      "groups": [
+        {
+          "type": "select",
+          "heading": "Questions 11–14",
+          "instruction": "Label the map. Choose the correct letter, A–F.",
+          "options": ["A", "B", "C", "D", "E", "F"],
+          "questions": [
+            { "number": 11, "text": "Ticket hut" },
+            { "number": 12, "text": "Repair stand" },
+            { "number": 13, "text": "Picnic tables" },
+            { "number": 14, "text": "Closed steps" }
+          ]
+        },
+        {
+          "type": "gap",
+          "heading": "Questions 15–20",
+          "instruction": "Complete the notes. Write ONE WORD ONLY for each answer.",
+          "questions": [
+            { "number": 15, "text": "The new route follows the ______." },
+            { "number": 16, "text": "Cyclists can borrow a pump at the repair ______." },
+            { "number": 17, "text": "The picnic tables are under the ______." },
+            { "number": 18, "text": "The steps at F are currently ______." },
+            { "number": 19, "text": "Visitors enter from the ______ gate." },
+            { "number": 20, "text": "The talk is given by a ______." }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "instruction": "Questions 21–30. Two students are planning a presentation.",
+      "script": "Leah: We should open with the survey, not the history. Most people in our group said they visit a library to use a quiet room.\nOmar: I can explain the chart. The biggest change is the drop in printed loans and the rise in online articles.\nLeah: Let's finish by asking the class whether opening hours should be longer on Sundays.",
+      "groups": [
+        {
+          "type": "mcq",
+          "heading": "Questions 21–24",
+          "instruction": "Choose the correct letter, A, B or C.",
+          "questions": [
+            {
+              "number": 21,
+              "text": "What will the presentation open with?",
+              "options": ["a history of libraries", "the survey", "a video"]
+            },
+            {
+              "number": 22,
+              "text": "Why do most people in the group visit a library?",
+              "options": ["to borrow novels", "to use a quiet room", "to meet friends"]
+            },
+            {
+              "number": 23,
+              "text": "Who will explain the chart?",
+              "options": ["Leah", "Omar", "the tutor"]
+            },
+            {
+              "number": 24,
+              "text": "What has increased?",
+              "options": ["printed loans", "online articles", "late fees"]
+            }
+          ]
+        },
+        {
+          "type": "gap",
+          "heading": "Questions 25–30",
+          "instruction": "Complete the sentences. Write ONE WORD ONLY for each answer.",
+          "questions": [
+            { "number": 25, "text": "The students are planning a ______." },
+            { "number": 26, "text": "Printed loans have shown a ______." },
+            { "number": 27, "text": "They will end by asking about Sunday ______ hours." },
+            { "number": 28, "text": "Leah does not want to start with the ______." },
+            { "number": 29, "text": "Omar's section is about a ______." },
+            { "number": 30, "text": "The question for the class is about longer hours on ______." }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "instruction": "Questions 31–40. Complete the lecture notes.",
+      "script": "Lecturer: Street trees cool the pavement, but young trees need weekly water in their first summer. A study in one city found that trees planted in wide pits survived longer than those set into narrow holes. Residents who adopted a tree were asked to report damaged guards, not to prune the branches themselves.",
+      "groups": [
+        {
+          "type": "gap",
+          "heading": "Questions 31–40",
+          "instruction": "Complete the notes. Write NO MORE THAN TWO WORDS for each answer.",
+          "questions": [
+            { "number": 31, "text": "Street trees help to cool the ______." },
+            { "number": 32, "text": "Young trees need weekly ______ in their first summer." },
+            { "number": 33, "text": "Trees in wide ______ survived longer." },
+            { "number": 34, "text": "Trees planted in narrow holes were less ______." },
+            { "number": 35, "text": "Residents could ______ a tree." },
+            { "number": 36, "text": "They should report damaged ______." },
+            { "number": 37, "text": "They should not prune the ______ themselves." },
+            { "number": 38, "text": "The lecture compares two kinds of planting ______." },
+            { "number": 39, "text": "The first summer is the period when ______ water matters." },
+            { "number": 40, "text": "The speaker's example comes from one ______." }
+          ]
+        }
+      ]
+    }
+  ]
+}
