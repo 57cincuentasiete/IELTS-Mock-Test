@@ -2,6 +2,14 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Two-level Resource Library catalogues)
+
+- Redesigned the Resource Library (`#library`) in `assets/js/library.mjs`,
+  `assets/js/app.mjs`, and `assets/css/style.css` into 3 stacked first-level
+  catalogues (**Questions**, **Recordings**, **Answers**) with item counts,
+  placing item lists and upload forms inside expandable secondary catalogues
+  (`library-catalogue-body`), preserving open state across upload/delete.
+
 ## 2026-12-06 — Antigravity (Spoken headphone-check recording, no volume slider)
 
 - Replaced the 440 Hz Listening headphone-check test tone with a spoken audio

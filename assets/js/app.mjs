@@ -680,6 +680,12 @@ function renderExamWorkspaceHtml() {
   return "";
 }
 
+function currentOpenLibraryKinds() {
+  return [...root.querySelectorAll(".library-catalogue[open]")]
+    .map((el) => el.dataset.kind)
+    .filter(Boolean);
+}
+
 function bindLibraryEvents(backHash) {
   root.querySelectorAll("[data-library-form]").forEach((form) => {
     form.addEventListener("submit", async (e) => {
@@ -716,12 +722,15 @@ function bindLibraryEvents(backHash) {
           }
           await uploadLibraryDocument(kind, { setId, module, title, body });
         }
-        await renderLibraryView({ statusMessage: `Saved to ${kind}.` });
+        const openKinds = currentOpenLibraryKinds();
+        await renderLibraryView({ openKinds, statusMessage: `Saved to ${kind}.` });
       } catch (err) {
+        const openKinds = currentOpenLibraryKinds();
         const data = await fetchLibrary().catch(() => null);
         root.innerHTML = renderLibraryHtml({
           backHash,
           data,
+          openKinds,
           errorMessage: err && err.message ? err.message : "Upload failed.",
         });
         bindLibraryEvents(backHash);
@@ -736,14 +745,16 @@ function bindLibraryEvents(backHash) {
       if (!kind || !id) return;
       if (!window.confirm("Delete this item from the resource library?")) return;
       btn.disabled = true;
+      const openKinds = currentOpenLibraryKinds();
       try {
         await deleteLibraryItem(kind, id);
-        await renderLibraryView({ statusMessage: "Item deleted." });
+        await renderLibraryView({ openKinds, statusMessage: "Item deleted." });
       } catch (err) {
         const data = await fetchLibrary().catch(() => null);
         root.innerHTML = renderLibraryHtml({
           backHash,
           data,
+          openKinds,
           errorMessage: err && err.message ? err.message : "Delete failed.",
         });
         bindLibraryEvents(backHash);
@@ -752,22 +763,23 @@ function bindLibraryEvents(backHash) {
   });
 }
 
-async function renderLibraryView({ statusMessage = "", errorMessage = "" } = {}) {
+async function renderLibraryView({ openKinds = null, statusMessage = "", errorMessage = "" } = {}) {
   stopExamTimer();
   state.exam = null;
   document.body.classList.remove("in-exam");
   const backHash =
     state.boardMode === "type" ? `#board/type/${state.selectedType}` : "#board/catalogue";
-  root.innerHTML = renderLibraryHtml({ backHash, statusMessage, errorMessage });
+  root.innerHTML = renderLibraryHtml({ backHash, openKinds, statusMessage, errorMessage });
   try {
     const data = await fetchLibrary();
     if (parseRoute(window.location.hash).view !== "library") return;
-    root.innerHTML = renderLibraryHtml({ backHash, data, statusMessage, errorMessage });
+    root.innerHTML = renderLibraryHtml({ backHash, data, openKinds, statusMessage, errorMessage });
     bindLibraryEvents(backHash);
   } catch (err) {
     if (parseRoute(window.location.hash).view !== "library") return;
     root.innerHTML = renderLibraryHtml({
       backHash,
+      openKinds,
       errorMessage: errorMessage || (err && err.message) || "Could not load resource library.",
     });
     bindLibraryEvents(backHash);

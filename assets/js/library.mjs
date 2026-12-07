@@ -212,24 +212,40 @@ function renderUploadFormHtml(kind) {
 export function renderLibraryHtml({
   backHash = "#board/catalogue",
   data = null,
+  openKinds = null,
   statusMessage = "",
   errorMessage = "",
 } = {}) {
   const store = data || { questions: [], recordings: [], answers: [] };
+  const openSet = new Set(Array.isArray(openKinds) ? openKinds : []);
   const feedback = errorMessage
     ? `<div class="message error" role="alert">${escapeHtml(errorMessage)}</div>`
     : statusMessage
       ? `<div class="message info" role="status">${escapeHtml(statusMessage)}</div>`
       : "";
 
-  const shelves = LIBRARY_KINDS.map(
-    (kind) => `<section class="library-shelf" data-kind="${escapeHtml(kind.key)}" aria-labelledby="library-${escapeHtml(kind.key)}-title">
-        <h2 id="library-${escapeHtml(kind.key)}-title">${escapeHtml(kind.title)}</h2>
-        <p class="library-shelf-note">${escapeHtml(kind.note)}</p>
-        ${renderShelfItemsHtml(kind, store[kind.key])}
-        ${renderUploadFormHtml(kind)}
-      </section>`
-  ).join("");
+  const shelves = LIBRARY_KINDS.map((kind) => {
+    const items = Array.isArray(store[kind.key]) ? store[kind.key] : [];
+    const count = items.length;
+    const countLabel = `${count} item${count === 1 ? "" : "s"}`;
+    const isOpen = openSet.has(kind.key);
+    return `<details class="library-shelf library-catalogue" data-kind="${escapeHtml(kind.key)}"${isOpen ? " open" : ""}>
+        <summary class="library-catalogue-toggle" aria-labelledby="library-${escapeHtml(kind.key)}-title">
+          <span class="library-catalogue-head">
+            <span class="library-catalogue-arrow" aria-hidden="true"></span>
+            <span class="library-catalogue-titles">
+              <h2 id="library-${escapeHtml(kind.key)}-title">${escapeHtml(kind.title)}</h2>
+              <span class="library-shelf-note">${escapeHtml(kind.note)}</span>
+            </span>
+          </span>
+          <span class="library-catalogue-count">${escapeHtml(countLabel)}</span>
+        </summary>
+        <div class="library-catalogue-body">
+          ${renderShelfItemsHtml(kind, items)}
+          ${renderUploadFormHtml(kind)}
+        </div>
+      </details>`;
+  }).join("");
 
   return `<div class="container library-page">
       <div class="breadcrumb-bar">

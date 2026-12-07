@@ -436,38 +436,96 @@ textarea:focus {
 }
 
 .library-shelves {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .library-shelf {
   background: var(--bg-surface);
   box-shadow: var(--card-shadow);
-  border-top: 4px solid var(--btn-primary);
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  min-height: 220px;
+  border-left: 4px solid var(--btn-primary);
+  padding: 0;
+  display: block;
 }
 
 .library-shelf[data-kind="recordings"] {
-  border-top-color: var(--accent-teal);
+  border-left-color: var(--accent-teal);
 }
 
 .library-shelf[data-kind="answers"] {
-  border-top-color: var(--accent-olive);
+  border-left-color: var(--accent-olive);
+}
+
+.library-catalogue-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.library-catalogue-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.library-catalogue-toggle:hover {
+  background: #f9fbfc;
+}
+
+.library-catalogue-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.library-catalogue-arrow::before {
+  content: "\25B8";
+  font-size: 13px;
+  color: var(--text-muted);
+  display: inline-block;
+  width: 14px;
+  text-align: center;
+}
+
+.library-catalogue[open] > .library-catalogue-toggle .library-catalogue-arrow::before {
+  content: "\25BE";
+}
+
+.library-catalogue-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .library-shelf h2 {
-  margin: 0 0 8px;
-  font-size: 22px;
+  margin: 0;
+  font-size: 20px;
 }
 
 .library-shelf-note {
   margin: 0;
   color: var(--text-muted);
   font-size: 14px;
+}
+
+.library-catalogue-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: #f0f4f7;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.library-catalogue-body {
+  padding: 0 22px 22px;
+  border-top: 1px solid var(--border-light);
 }
 
 .library-empty {

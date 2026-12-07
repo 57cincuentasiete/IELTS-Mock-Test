@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { handleAiRequest, maskApiKey, PRACTICE_DISCLAIMER } from "../functions/lib/ai.mjs";
 import { createMemoryAiStore } from "../functions/lib/ai-store.mjs";
 import { renderAiConfigEntranceHtml, renderAiConfigHtml } from "../assets/js/ai-config.mjs";
+import { renderLibraryHtml } from "../assets/js/library.mjs";
 import { renderPrepHtml } from "../assets/js/prep.mjs";
 import { renderResultHtml } from "../assets/js/result.mjs";
 import { forgetFinish, loadAttempts as loadFinishAttempts, mostRecentAttempt, rememberFinish } from "../assets/js/attempts.mjs";
@@ -870,6 +871,28 @@ assert.match(savedMaskHtml, /id="ai-test-result"/);
   assert.match(listenPrepHtml, /id="prep-tone-btn"/);
   assert.doesNotMatch(listenPrepHtml, /prep-volume/);
   assert.doesNotMatch(listenPrepHtml, /type="range"/);
+}
+
+// 18) Resource library uses 3 first-level catalogues with details in secondary catalogues.
+{
+  const collapsedLib = renderLibraryHtml({
+    data: {
+      questions: [],
+      recordings: [{ id: "rec-1", setId: "c21-t4", module: "listening", title: "Part 4", byteSize: 1024 }],
+      answers: [],
+    },
+  });
+  assert.match(collapsedLib, /<details class="library-shelf library-catalogue" data-kind="questions">/);
+  assert.match(collapsedLib, /<details class="library-shelf library-catalogue" data-kind="recordings">/);
+  assert.match(collapsedLib, /<details class="library-shelf library-catalogue" data-kind="answers">/);
+  assert.match(collapsedLib, /<summary class="library-catalogue-toggle"/);
+  assert.match(collapsedLib, /<div class="library-catalogue-body">/);
+  assert.match(collapsedLib, /1 item<\/span>/);
+  assert.ok(!/style="/.test(collapsedLib));
+  assert.ok(!/Cambridge/i.test(collapsedLib));
+
+  const openLib = renderLibraryHtml({ openKinds: ["recordings"] });
+  assert.match(openLib, /<details class="library-shelf library-catalogue" data-kind="recordings" open>/);
 }
 
 console.log("PASS  AI config panel & server-side Writing scorer tests");
