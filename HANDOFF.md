@@ -2,6 +2,16 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Delete button on Exercise Log with board sync)
+
+- Added `deleteAttempt` (`assets/js/log.mjs`) and `forgetFinish`
+  (`assets/js/attempts.mjs`) to remove both the Exercise Log entry and its
+  corresponding finish record on the main board.
+- Added a **Delete** button (`data-action="delete-log-attempt"`) on both the
+  Exercise Log list rows and the `#log/detail/<id>` page with a confirmation
+  dialog (`window.confirm`) before deletion (`assets/js/app.mjs`,
+  `assets/css/style.css`).
+
 ## 2026-12-06 — Antigravity (Detailed Exercise Logs on dedicated pages)
 
 - Removed the `Raw score` column and inline expandable rows from the Exercise

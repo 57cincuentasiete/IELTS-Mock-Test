@@ -3146,6 +3146,24 @@ a.parallel-mode-tab:hover {
   text-decoration: underline;
 }
 
+.log-row-actions,
+.log-detail-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.log-delete-btn {
+  color: var(--brand-red);
+  border-color: #e3b2b6;
+}
+
+.log-delete-btn:hover {
+  background: #fdf3f4;
+  border-color: var(--brand-red);
+}
+
 .log-detail-page {
   padding-top: 24px;
   padding-bottom: 54px;

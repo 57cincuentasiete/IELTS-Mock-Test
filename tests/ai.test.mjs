@@ -6,9 +6,10 @@ import { handleAiRequest, maskApiKey, PRACTICE_DISCLAIMER } from "../functions/l
 import { createMemoryAiStore } from "../functions/lib/ai-store.mjs";
 import { renderAiConfigEntranceHtml, renderAiConfigHtml } from "../assets/js/ai-config.mjs";
 import { renderResultHtml } from "../assets/js/result.mjs";
-import { loadAttempts as loadFinishAttempts, mostRecentAttempt, rememberFinish } from "../assets/js/attempts.mjs";
+import { forgetFinish, loadAttempts as loadFinishAttempts, mostRecentAttempt, rememberFinish } from "../assets/js/attempts.mjs";
 import {
   buildAttempt,
+  deleteAttempt,
   loadAttempts as loadLogAttempts,
   renderExerciseLogDetailHtml,
   renderExerciseLogHtml,
@@ -674,6 +675,37 @@ assert.match(savedMaskHtml, /id="ai-test-result"/);
 
   const missingDetailHtml = renderExerciseLogDetailHtml({ attempt: null, backHash: "#log/time" });
   assert.match(missingDetailHtml, /Log entry not found/);
+
+  // 13) Delete button rendering, deleteAttempt, and forgetFinish board sync.
+  assert.match(detailedListHtml, /data-action="delete-log-attempt"/);
+  assert.match(readingDetailHtml, /data-action="delete-log-attempt"/);
+
+  rememberFinish(detailStorage, {
+    bookNumber: 4,
+    setNumber: 1,
+    moduleKey: "reading",
+    finishedAt: "2026-12-06T18:10:00.000Z",
+    band: 1.5,
+  });
+  rememberFinish(detailStorage, {
+    bookNumber: 4,
+    setNumber: 1,
+    moduleKey: "writing",
+    finishedAt: "2026-12-06T18:12:02.000Z", // within 5s tolerance of writingAttempt
+    band: 7.0,
+  });
+
+  const { removed: removedReading, remaining: afterDel1 } = deleteAttempt(readingAttempt.id, detailStorage);
+  assert.equal(removedReading.id, readingAttempt.id);
+  assert.equal(afterDel1.length, 1);
+  assert.equal(forgetFinish(detailStorage, removedReading), true);
+  assert.equal(loadFinishAttempts(detailStorage).length, 1);
+
+  const { removed: removedWriting, remaining: afterDel2 } = deleteAttempt(writingAttempt.id, detailStorage);
+  assert.equal(removedWriting.id, writingAttempt.id);
+  assert.equal(afterDel2.length, 0);
+  assert.equal(forgetFinish(detailStorage, removedWriting), true);
+  assert.equal(loadFinishAttempts(detailStorage).length, 0);
 }
 
 console.log("PASS  AI config panel & server-side Writing scorer tests");

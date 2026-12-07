@@ -34,10 +34,11 @@ import {
   deleteLibraryItem,
 } from "./library.mjs";
 import { bindSplit } from "./split.mjs";
-import { attemptSummaryParts, latestAttempt, loadAttempts, mostRecentAttempt, rememberFinish } from "./attempts.mjs";
+import { attemptSummaryParts, forgetFinish, latestAttempt, loadAttempts, mostRecentAttempt, rememberFinish } from "./attempts.mjs";
 import {
   loadAttempts as loadLogAttempts,
   saveAttempt,
+  deleteAttempt,
   updateAttemptDetails,
   buildAttempt,
   renderExerciseLogHtml,
@@ -1236,6 +1237,33 @@ document.addEventListener("click", (e) => {
     if (route.view === "result" && route.moduleKey === "writing") {
       if (state.lastWritingSubmission) state.lastWritingSubmission.result = null;
       renderScoreResult(route.bookNumber, route.setNumber, "writing", { forceRetry: true });
+    }
+    return;
+  }
+
+  if (action === "delete-log-attempt") {
+    const attemptId = btn.dataset.attemptId || "";
+    const label = btn.dataset.attemptLabel || "this log entry";
+    if (
+      attemptId &&
+      window.confirm(
+        `Delete this log entry (${label})? This will also remove its finish record from the main test board and cannot be undone.`
+      )
+    ) {
+      const { removed } = deleteAttempt(attemptId);
+      if (removed) {
+        try {
+          forgetFinish(globalThis.localStorage, removed);
+        } catch {
+          /* Ignore storage errors when clearing board finish record. */
+        }
+      }
+      const backLogHash = state.logMode === "test" ? "#log/test" : "#log/time";
+      if (parseRoute(window.location.hash).view === "log-detail") {
+        window.location.hash = backLogHash;
+      } else {
+        renderLogView(state.logMode || "time");
+      }
     }
     return;
   }

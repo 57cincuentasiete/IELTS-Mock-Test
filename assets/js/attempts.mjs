@@ -102,6 +102,48 @@ export function rememberFinish(storage, input) {
   return attempt;
 }
 
+export function forgetFinish(storage, target) {
+  if (!storage || !target) return false;
+  const bookNumber = Number(target.bookNumber);
+  const setNumber = Number(target.setNumber);
+  const moduleKey = target.moduleKey;
+  const targetMs = new Date(target.finishedAt).getTime();
+  if (!Number.isInteger(bookNumber) || !Number.isInteger(setNumber) || !isModuleKey(moduleKey) || Number.isNaN(targetMs)) {
+    return false;
+  }
+  try {
+    const attempts = loadAttempts(storage);
+    const targetIso = new Date(targetMs).toISOString();
+    let removeIdx = attempts.findIndex(
+      (item) =>
+        item.bookNumber === bookNumber &&
+        item.setNumber === setNumber &&
+        item.moduleKey === moduleKey &&
+        item.finishedAt === targetIso
+    );
+    if (removeIdx === -1) {
+      let bestDiff = Infinity;
+      for (let i = 0; i < attempts.length; i++) {
+        const item = attempts[i];
+        if (item.bookNumber !== bookNumber || item.setNumber !== setNumber || item.moduleKey !== moduleKey) {
+          continue;
+        }
+        const diff = Math.abs(new Date(item.finishedAt).getTime() - targetMs);
+        if (diff <= 5000 && diff < bestDiff) {
+          bestDiff = diff;
+          removeIdx = i;
+        }
+      }
+    }
+    if (removeIdx === -1) return false;
+    attempts.splice(removeIdx, 1);
+    saveAttempts(storage, attempts);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function latestAttempt(attempts, { bookNumber, setNumber, moduleKey }) {
   let best = null;
   let bestTime = -Infinity;

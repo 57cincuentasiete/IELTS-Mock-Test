@@ -251,6 +251,21 @@ export function updateAttemptBand(attemptId, band, storage = defaultStorage()) {
   return updateAttemptDetails(attemptId, { band: bandNumber }, storage);
 }
 
+export function deleteAttempt(attemptId, storage = defaultStorage()) {
+  if (!attemptId || !storage) return { removed: null, remaining: storage ? loadAttempts(storage) : [] };
+  const list = loadAttempts(storage);
+  const idx = list.findIndex((item) => item.id === String(attemptId));
+  if (idx === -1) return { removed: null, remaining: list };
+  const removed = list[idx];
+  const remaining = list.filter((_, i) => i !== idx);
+  try {
+    storage.setItem(LOG_STORAGE_KEY, JSON.stringify(remaining));
+  } catch {
+    // Ignore storage errors.
+  }
+  return { removed, remaining };
+}
+
 export function attemptsInTimeOrder(attempts) {
   return [...attempts].sort((a, b) => {
     if (a.finishedAt !== b.finishedAt) return a.finishedAt < b.finishedAt ? 1 : -1;
@@ -282,8 +297,12 @@ function bandCell(band) {
   return `<span class="log-band">${escapeHtml(Number(band).toFixed(1))}</span>`;
 }
 
+function deleteButtonHtml(attempt) {
+  return `<button type="button" class="btn btn-outline btn-sm log-delete-btn" data-action="delete-log-attempt" data-attempt-id="${escapeHtml(attempt.id)}" data-attempt-label="${escapeHtml(`${attempt.title} — ${attempt.moduleTitle}`)}">Delete</button>`;
+}
+
 function detailLinkHtml(attempt) {
-  return `<a class="log-detail-link" href="#log/detail/${encodeURIComponent(attempt.id)}">View &rarr;</a>`;
+  return `<span class="log-row-actions"><a class="log-detail-link" href="#log/detail/${encodeURIComponent(attempt.id)}">View &rarr;</a>${deleteButtonHtml(attempt)}</span>`;
 }
 
 function recordFields(attempt) {
@@ -428,7 +447,10 @@ export function renderExerciseLogDetailHtml({ attempt, backHash = "#log/time" } 
           <h1>${escapeHtml(attempt.title)} — ${escapeHtml(attempt.moduleTitle)}</h1>
           <p class="board-subtitle">Finished ${escapeHtml(formatFinishTime(attempt.finishedAt))}</p>
         </div>
-        <a class="btn btn-outline btn-sm" href="#prep/${attempt.bookNumber}/${attempt.setNumber}/${attempt.moduleKey}">Open test</a>
+        <div class="log-detail-head-actions">
+          <a class="btn btn-outline btn-sm" href="#prep/${attempt.bookNumber}/${attempt.setNumber}/${attempt.moduleKey}">Open test</a>
+          ${deleteButtonHtml(attempt)}
+        </div>
       </div>
     </section>
     <section class="log-detail-metrics" aria-label="Attempt summary">
