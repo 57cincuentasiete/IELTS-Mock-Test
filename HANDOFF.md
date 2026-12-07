@@ -2,6 +2,9 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+- Moved the 3 main-board entrances (`Resource library`, `AI Scoring Config`,
+  `Exercise Log`) to the bottom of the test list (`.board-entrances`).
+
 ## 2026-12-06 — Antigravity (AI Scoring Config panel & Writing scorer)
 
 - Replaced fixed Kimi config with a user-configurable **AI Scoring Config** panel

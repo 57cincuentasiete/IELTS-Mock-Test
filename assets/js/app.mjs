@@ -543,9 +543,6 @@ function renderBoardView() {
 
   root.innerHTML = `
     <div class="container board-page">
-      ${renderLibraryEntranceHtml()}
-      ${renderAiConfigEntranceHtml()}
-      ${renderExerciseLogEntryHtml(loadLogAttempts().length)}
       <!-- Two Parallel Modes Bar -->
       <nav class="parallel-modes-bar" role="tablist" aria-label="Browse mode">
         <button
@@ -572,6 +569,12 @@ function renderBoardView() {
 
       <div id="board-mode-mount">
         ${renderActiveBoardModeHtml()}
+      </div>
+
+      <div class="board-entrances">
+        ${renderLibraryEntranceHtml()}
+        ${renderAiConfigEntranceHtml()}
+        ${renderExerciseLogEntryHtml(loadLogAttempts().length)}
       </div>
     </div>
   `;

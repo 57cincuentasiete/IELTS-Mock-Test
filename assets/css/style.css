@@ -3501,3 +3501,7 @@ a.parallel-mode-tab:hover {
     grid-column: 2 / 3;
   }
 }
+
+.board-entrances {
+  margin-top: 22px;
+}
