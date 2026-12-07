@@ -7,8 +7,9 @@ Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 - Added exam-in-progress exit guards (`assets/js/app.mjs`) while
   `remainingSeconds > 0`:
   - `handleHashChange()` prompts `window.confirm` before leaving `#exam/...`
-    via **Main Board**, browser Back, or manual hash navigation (restoring the
-    exam hash without losing timer/answers if cancelled).
+    via **Main Board**, browser Back (`←`), or manual hash navigation (using
+    `formatTimer(...).precise` and restoring `state.examHash` via
+    `history.pushState` if cancelled without losing timer/answers).
   - `beforeunload` prompts before closing or reloading the tab.
   - `finish-test` includes the remaining time in its confirmation prompt.
 

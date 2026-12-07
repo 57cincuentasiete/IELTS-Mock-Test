@@ -844,6 +844,8 @@ assert.match(savedMaskHtml, /id="ai-test-result"/);
   assert.match(appSource, /function handleHashChange\(\)/);
   assert.match(appSource, /window\.addEventListener\("beforeunload"/);
   assert.match(appSource, /Are you sure you want to quit the exam\?/);
+  assert.match(appSource, /formatTimer\([^)]+\)\.precise/);
+  assert.match(appSource, /history\.pushState/);
   assert.ok(!/style="/.test(appSource));
 }
 

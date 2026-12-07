@@ -1283,7 +1283,7 @@ document.addEventListener("click", (e) => {
     const scorableWriting = exam && exam.moduleKey === "writing";
     const timeNote =
       exam && Number(exam.remainingSeconds) > 0
-        ? `You still have ${formatTimer(exam.remainingSeconds)} remaining. `
+        ? `You still have ${formatTimer(exam.remainingSeconds).precise}. `
         : "";
     const message = markable
       ? `${timeNote}You have selected to end this test. Your answers will be marked. Click OK to finish, or Cancel to return to the questions.`
@@ -2038,13 +2038,17 @@ function handleHashChange() {
     return;
   }
   if (isExamInProgress() && state.examHash && window.location.hash !== state.examHash) {
-    const remaining = formatTimer(state.exam.remainingSeconds);
+    const remaining = formatTimer(state.exam.remainingSeconds).precise;
     const confirmed = window.confirm(
-      `You still have ${remaining} remaining in this test. Are you sure you want to quit the exam? Your progress will not be submitted.`
+      `You still have ${remaining} in this test. Are you sure you want to quit the exam? Your progress will not be submitted.`
     );
     if (!confirmed) {
-      state.revertingExamHash = true;
-      window.location.hash = state.examHash;
+      try {
+        history.pushState(null, "", state.examHash);
+      } catch {
+        state.revertingExamHash = true;
+        window.location.hash = state.examHash;
+      }
       return;
     }
     state.allowExamLeave = true;
