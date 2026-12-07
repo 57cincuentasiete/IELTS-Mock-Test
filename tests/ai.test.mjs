@@ -6,7 +6,7 @@ import { handleAiRequest, maskApiKey, PRACTICE_DISCLAIMER } from "../functions/l
 import { createMemoryAiStore } from "../functions/lib/ai-store.mjs";
 import { renderAiConfigEntranceHtml, renderAiConfigHtml } from "../assets/js/ai-config.mjs";
 import { renderResultHtml } from "../assets/js/result.mjs";
-import { loadAttempts as loadFinishAttempts, rememberFinish } from "../assets/js/attempts.mjs";
+import { loadAttempts as loadFinishAttempts, mostRecentAttempt, rememberFinish } from "../assets/js/attempts.mjs";
 import { buildAttempt, loadAttempts as loadLogAttempts, saveAttempt, updateAttemptBand } from "../assets/js/log.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -553,6 +553,28 @@ assert.match(savedMaskHtml, /id="ai-test-result"/);
   const failBody = await failRes.json();
   assert.equal(failBody.ok, false);
   assert.match(failBody.error, /HTTP 400: bad model id/);
+}
+
+// 11) mostRecentAttempt finds the latest finish overall, per module type, and per book/set.
+{
+  const sampleAttempts = [
+    { bookNumber: 4, setNumber: 1, moduleKey: "listening", finishedAt: "2026-12-06T17:57:00.000Z", band: 6.5 },
+    { bookNumber: 4, setNumber: 2, moduleKey: "reading", finishedAt: "2026-12-06T17:59:00.000Z", band: 7.0 },
+    { bookNumber: 21, setNumber: 3, moduleKey: "writing", finishedAt: "2026-12-06T18:02:00.000Z", band: 7.5 },
+  ];
+  const overall = mostRecentAttempt(sampleAttempts);
+  assert.equal(overall.bookNumber, 21);
+  assert.equal(overall.setNumber, 3);
+  assert.equal(overall.moduleKey, "writing");
+
+  const recentListening = mostRecentAttempt(sampleAttempts, { moduleKey: "listening" });
+  assert.equal(recentListening.bookNumber, 4);
+  assert.equal(recentListening.setNumber, 1);
+
+  const recentBook4Set2 = mostRecentAttempt(sampleAttempts, { bookNumber: 4, setNumber: 2 });
+  assert.equal(recentBook4Set2.moduleKey, "reading");
+
+  assert.equal(mostRecentAttempt(sampleAttempts, { bookNumber: 19 }), null);
 }
 
 console.log("PASS  AI config panel & server-side Writing scorer tests");

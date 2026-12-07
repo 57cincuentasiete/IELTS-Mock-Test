@@ -624,6 +624,7 @@ textarea:focus {
 .tree-toggle-left {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -935,6 +936,20 @@ textarea:focus {
 .attempt-band {
   font-weight: 700;
   color: var(--text-main);
+}
+
+.attempt-recent-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: #e6f4ea;
+  color: #186a3b;
+  border: 1px solid #b7dfc4;
+  white-space: nowrap;
 }
 
 .type-below-start {

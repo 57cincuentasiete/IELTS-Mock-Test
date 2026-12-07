@@ -2,6 +2,11 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Most recently finished badge & Show by Catalogue history)
+
+- Added `mostRecentAttempt(attempts, filter)` in `assets/js/attempts.mjs`.
+- Marked **Most recently finished** (`attempt-recent-badge`) on both **Show by Type** (per selected module) and **Show by Catalogue** (book, test, and module levels), and displayed finish timestamps + bands at the test and module levels on **Show by Catalogue** (`assets/js/app.mjs`, `assets/css/style.css`).
+
 ## 2026-12-06 — Antigravity (Add Test connection to AI Scoring Config)
 
 - Added `POST /api/ai/test` (`functions/lib/ai.mjs`) to verify the configured or

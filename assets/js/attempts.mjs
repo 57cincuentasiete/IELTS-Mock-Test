@@ -118,6 +118,22 @@ export function latestAttempt(attempts, { bookNumber, setNumber, moduleKey }) {
   return best;
 }
 
+export function mostRecentAttempt(attempts, filter = {}) {
+  let best = null;
+  let bestTime = -Infinity;
+  for (const attempt of attempts || []) {
+    if (!attempt) continue;
+    if (filter.bookNumber != null && attempt.bookNumber !== filter.bookNumber) continue;
+    if (filter.setNumber != null && attempt.setNumber !== filter.setNumber) continue;
+    if (filter.moduleKey && attempt.moduleKey !== filter.moduleKey) continue;
+    const time = new Date(attempt.finishedAt).getTime();
+    if (Number.isNaN(time) || time < bestTime) continue;
+    best = attempt;
+    bestTime = time;
+  }
+  return best;
+}
+
 export function formatFinishTime(iso, options = {}) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
