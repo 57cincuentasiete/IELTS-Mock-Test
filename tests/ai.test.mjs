@@ -10,6 +10,7 @@ import { loadAttempts as loadFinishAttempts, mostRecentAttempt, rememberFinish }
 import {
   buildAttempt,
   loadAttempts as loadLogAttempts,
+  renderExerciseLogDetailHtml,
   renderExerciseLogHtml,
   saveAttempt,
   updateAttemptBand,
@@ -638,18 +639,41 @@ assert.match(savedMaskHtml, /id="ai-test-result"/);
     detailStorage
   );
 
-  const detailedLogHtml = renderExerciseLogHtml({
+  const detailedListHtml = renderExerciseLogHtml({
     attempts: loadLogAttempts(detailStorage),
     mode: "time",
     backHash: "#board/catalogue",
   });
-  assert.match(detailedLogHtml, /1 \/ 40/);
-  assert.match(detailedLogHtml, /Q2/);
-  assert.match(detailedLogHtml, /Correct: <strong>FALSE<\/strong>/);
-  assert.match(detailedLogHtml, /\(blank\)/);
-  assert.match(detailedLogHtml, /AI response \(kimi-k3\) — Band 7\.0/);
-  assert.match(detailedLogHtml, /Well-organized essay with strong coherence\./);
-  assert.ok(!/style="/.test(detailedLogHtml));
+  assert.ok(!/<th scope="col">Raw score<\/th>/.test(detailedListHtml));
+  assert.match(detailedListHtml, /<th scope="col">Details<\/th>/);
+  assert.ok(detailedListHtml.includes(`#log/detail/${encodeURIComponent(readingAttempt.id)}`));
+  assert.ok(detailedListHtml.includes(`#log/detail/${encodeURIComponent(writingAttempt.id)}`));
+  assert.ok(!/style="/.test(detailedListHtml));
+
+  const savedEntries = loadLogAttempts(detailStorage);
+  const readingEntry = savedEntries.find((e) => e.id === readingAttempt.id);
+  const writingEntry = savedEntries.find((e) => e.id === writingAttempt.id);
+
+  const readingDetailHtml = renderExerciseLogDetailHtml({ attempt: readingEntry, backHash: "#log/time" });
+  assert.match(readingDetailHtml, /Time consumption/);
+  assert.match(readingDetailHtml, /10 min/);
+  assert.match(readingDetailHtml, /1 \/ 40/);
+  assert.match(readingDetailHtml, /IELTS band/);
+  assert.match(readingDetailHtml, /Q2/);
+  assert.match(readingDetailHtml, /Correct: <strong>FALSE<\/strong>/);
+  assert.match(readingDetailHtml, /\(blank\)/);
+  assert.ok(!/style="/.test(readingDetailHtml));
+
+  const writingDetailHtml = renderExerciseLogDetailHtml({ attempt: writingEntry, backHash: "#log/time" });
+  assert.match(writingDetailHtml, /AI model response/);
+  assert.match(writingDetailHtml, /kimi-k3/);
+  assert.match(writingDetailHtml, /7\.0/);
+  assert.match(writingDetailHtml, /Well-organized essay with strong coherence\./);
+  assert.match(writingDetailHtml, /Clear overview\./);
+  assert.ok(!/style="/.test(writingDetailHtml));
+
+  const missingDetailHtml = renderExerciseLogDetailHtml({ attempt: null, backHash: "#log/time" });
+  assert.match(missingDetailHtml, /Log entry not found/);
 }
 
 console.log("PASS  AI config panel & server-side Writing scorer tests");

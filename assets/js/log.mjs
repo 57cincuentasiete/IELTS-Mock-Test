@@ -282,12 +282,8 @@ function bandCell(band) {
   return `<span class="log-band">${escapeHtml(Number(band).toFixed(1))}</span>`;
 }
 
-function rawScoreCell(attempt) {
-  if (attempt.rawScore == null) {
-    return `<span class="log-raw" aria-hidden="true">—</span>`;
-  }
-  const total = attempt.totalQuestions || 40;
-  return `<span class="log-raw">${escapeHtml(`${attempt.rawScore} / ${total}`)}</span>`;
+function detailLinkHtml(attempt) {
+  return `<a class="log-detail-link" href="#log/detail/${encodeURIComponent(attempt.id)}">View &rarr;</a>`;
 }
 
 function recordFields(attempt) {
@@ -296,8 +292,8 @@ function recordFields(attempt) {
     ["Finish time", escapeHtml(formatFinishTime(attempt.finishedAt))],
     ["Practice length", escapeHtml(attempt.practiceLengthLabel)],
     ["Time spent", escapeHtml(formatDuration(attempt.timeSpentSeconds))],
-    ["Raw score", rawScoreCell(attempt)],
     ["Band", bandCell(attempt.band)],
+    ["Details", detailLinkHtml(attempt)],
   ];
 }
 
@@ -308,15 +304,18 @@ const LOG_CRITERIA_LABELS = [
   ["grammaticalRangeAndAccuracy", "Grammatical Range & Accuracy"],
 ];
 
-function renderObjectiveDetailHtml(attempt) {
+function renderObjectiveDetailBody(attempt) {
   const total = attempt.totalQuestions || 40;
-  const rawText = attempt.rawScore != null ? `${attempt.rawScore} / ${total}` : "—";
-  const bandText = attempt.band != null ? Number(attempt.band).toFixed(1) : "—";
   const wrong = Array.isArray(attempt.wrongAnswers) ? attempt.wrongAnswers : [];
-  const summary = `Details — Raw score ${rawText}, Band ${bandText}, ${wrong.length} wrong answer${wrong.length === 1 ? "" : "s"}`;
+  if (attempt.rawScore == null && wrong.length === 0) {
+    return `<section class="log-detail-card">
+      <h2>Wrong answers</h2>
+      <p class="log-detail-empty">No answer key was available when this test was finished.</p>
+    </section>`;
+  }
   const wrongListHtml =
     wrong.length === 0
-      ? `<p class="log-detail-empty">No wrong answers recorded.</p>`
+      ? `<p class="log-detail-empty">No wrong answers — full marks (${escapeHtml(`${attempt.rawScore} / ${total}`)})!</p>`
       : `<ul class="log-wrong-list">
           ${wrong
             .map((w) => {
@@ -329,27 +328,20 @@ function renderObjectiveDetailHtml(attempt) {
             })
             .join("")}
         </ul>`;
-  return `<details class="log-detail-disclosure">
-    <summary class="log-detail-summary">${escapeHtml(summary)}</summary>
-    <div class="log-detail-body">
-      <p class="log-detail-stats">
-        <span><strong>Time spent:</strong> ${escapeHtml(formatDuration(attempt.timeSpentSeconds))}</span>
-        <span><strong>Raw score:</strong> ${escapeHtml(rawText)}</span>
-        <span><strong>IELTS band:</strong> ${escapeHtml(bandText)}</span>
-      </p>
-      <h4 class="log-detail-heading">Wrong answers</h4>
-      ${wrongListHtml}
-    </div>
-  </details>`;
+  return `<section class="log-detail-card">
+    <h2>Wrong answers (${escapeHtml(String(wrong.length))})</h2>
+    ${wrongListHtml}
+  </section>`;
 }
 
-function renderAiDetailHtml(attempt) {
+function renderAiDetailBody(attempt) {
   const ai = attempt.aiResponse;
-  if (!ai) return "";
-  const bandVal = ai.band != null ? ai.band : attempt.band;
-  const bandText = bandVal != null ? Number(bandVal).toFixed(1) : "—";
-  const modelNote = ai.model ? ` (${ai.model})` : "";
-  const summary = `AI response${modelNote} — Band ${bandText}`;
+  if (!ai) {
+    return `<section class="log-detail-card">
+      <h2>AI model response</h2>
+      <p class="log-detail-empty">No AI response was recorded for this attempt.</p>
+    </section>`;
+  }
   const criteriaHtml = ai.criteria
     ? `<div class="log-ai-criteria">
         ${LOG_CRITERIA_LABELS.filter(([key]) => ai.criteria[key] != null)
@@ -383,29 +375,79 @@ function renderAiDetailHtml(attempt) {
   const disclaimerHtml = ai.disclaimer
     ? `<p class="log-ai-disclaimer">${escapeHtml(ai.disclaimer)}</p>`
     : "";
-  return `<details class="log-detail-disclosure">
-    <summary class="log-detail-summary">${escapeHtml(summary)}</summary>
-    <div class="log-detail-body log-ai-feedback">
-      <p class="log-detail-stats">
-        ${ai.model ? `<span><strong>Model:</strong> ${escapeHtml(ai.model)}</span>` : ""}
-        <span><strong>Time spent:</strong> ${escapeHtml(formatDuration(attempt.timeSpentSeconds))}</span>
-        <span><strong>IELTS band:</strong> ${escapeHtml(bandText)}</span>
-      </p>
-      ${criteriaHtml}
-      ${generalHtml}
-      ${tasksHtml}
-      ${commentsHtml}
-      ${disclaimerHtml}
-    </div>
-  </details>`;
+  return `<section class="log-detail-card log-ai-feedback">
+    <h2>AI model response</h2>
+    ${criteriaHtml}
+    ${generalHtml}
+    ${tasksHtml}
+    ${commentsHtml}
+    ${disclaimerHtml}
+  </section>`;
 }
 
-function renderAttemptDetailsHtml(attempt) {
-  if (attempt.aiResponse) return renderAiDetailHtml(attempt);
-  if (attempt.rawScore != null || (attempt.wrongAnswers && attempt.wrongAnswers.length > 0)) {
-    return renderObjectiveDetailHtml(attempt);
+export function renderExerciseLogDetailHtml({ attempt, backHash = "#log/time" } = {}) {
+  const backLink = `<div class="breadcrumb-bar">
+    <a class="btn btn-outline btn-sm" href="${escapeHtml(backHash)}">&larr; Back to Exercise Log</a>
+  </div>`;
+  if (!attempt) {
+    return `<div class="container board-page log-detail-page">
+      ${backLink}
+      <section class="log-detail-card">
+        <h1>Log entry not found</h1>
+        <p class="log-detail-empty">This exercise log entry could not be found in this browser.</p>
+      </section>
+    </div>`;
   }
-  return "";
+  const bandVal = attempt.band != null ? attempt.band : attempt.aiResponse && attempt.aiResponse.band;
+  const bandText = bandVal != null ? Number(bandVal).toFixed(1) : "Not scored";
+  const isObjective = attempt.moduleKey === "listening" || attempt.moduleKey === "reading";
+  const total = attempt.totalQuestions || 40;
+  const thirdMetricLabel = isObjective ? "Raw score" : attempt.moduleKey === "writing" ? "AI model" : "Practice length";
+  const thirdMetricValue = isObjective
+    ? attempt.rawScore != null
+      ? `${attempt.rawScore} / ${total}`
+      : "Not scored"
+    : attempt.moduleKey === "writing"
+      ? (attempt.aiResponse && attempt.aiResponse.model) || "—"
+      : attempt.practiceLengthLabel;
+
+  const bodyHtml = isObjective
+    ? renderObjectiveDetailBody(attempt)
+    : attempt.moduleKey === "writing"
+      ? renderAiDetailBody(attempt)
+      : `<section class="log-detail-card">
+          <h2>Session details</h2>
+          <p class="log-detail-empty">Speaking logs record finish time and time consumption.</p>
+        </section>`;
+
+  return `<div class="container board-page log-detail-page" data-mod="${escapeHtml(attempt.moduleKey)}">
+    ${backLink}
+    <section class="set-header-card">
+      <div class="log-detail-head">
+        <div>
+          <h1>${escapeHtml(attempt.title)} — ${escapeHtml(attempt.moduleTitle)}</h1>
+          <p class="board-subtitle">Finished ${escapeHtml(formatFinishTime(attempt.finishedAt))}</p>
+        </div>
+        <a class="btn btn-outline btn-sm" href="#prep/${attempt.bookNumber}/${attempt.setNumber}/${attempt.moduleKey}">Open test</a>
+      </div>
+    </section>
+    <section class="log-detail-metrics" aria-label="Attempt summary">
+      <div class="log-detail-metric">
+        <span class="log-detail-metric-label">Time consumption</span>
+        <strong class="log-detail-metric-value">${escapeHtml(formatDuration(attempt.timeSpentSeconds))}</strong>
+        <span class="log-detail-metric-sub">of ${escapeHtml(attempt.practiceLengthLabel)}</span>
+      </div>
+      <div class="log-detail-metric">
+        <span class="log-detail-metric-label">${escapeHtml(thirdMetricLabel)}</span>
+        <strong class="log-detail-metric-value">${escapeHtml(thirdMetricValue)}</strong>
+      </div>
+      <div class="log-detail-metric">
+        <span class="log-detail-metric-label">IELTS band</span>
+        <strong class="log-detail-metric-value">${escapeHtml(bandText)}</strong>
+      </div>
+    </section>
+    ${bodyHtml}
+  </div>`;
 }
 
 function recordCells(attempt, { includeTest }) {
@@ -413,14 +455,10 @@ function recordCells(attempt, { includeTest }) {
   const testCell = includeTest
     ? `<td><a href="#prep/${attempt.bookNumber}/${attempt.setNumber}/${attempt.moduleKey}">${escapeHtml(attempt.title)}</a></td>`
     : "";
-  const detailsHtml = renderAttemptDetailsHtml(attempt);
-  const detailRow = detailsHtml
-    ? `<tr class="log-detail-row"><td colspan="${includeTest ? 7 : 6}">${detailsHtml}</td></tr>`
-    : "";
   return `<tr data-attempt-id="${escapeHtml(attempt.id)}" data-mod="${escapeHtml(attempt.moduleKey)}">
     ${testCell}
     ${fields.map(([label, value]) => `<td data-label="${escapeHtml(label)}">${value}</td>`).join("")}
-  </tr>${detailRow}`;
+  </tr>`;
 }
 
 function recordCard(attempt, { includeTest }) {
@@ -435,11 +473,9 @@ function recordCard(attempt, { includeTest }) {
       </div>`
     )
     .join("");
-  const detailsHtml = renderAttemptDetailsHtml(attempt);
   return `<article class="log-card" data-mod="${escapeHtml(attempt.moduleKey)}">
     ${title}
     <dl class="log-card-fields">${rows}</dl>
-    ${detailsHtml}
   </article>`;
 }
 
@@ -452,8 +488,8 @@ function tableHead({ includeTest }) {
       <th scope="col">Finish time</th>
       <th scope="col">Practice length</th>
       <th scope="col">Time spent</th>
-      <th scope="col">Raw score</th>
       <th scope="col">Band</th>
+      <th scope="col">Details</th>
     </tr>
   </thead>`;
 }

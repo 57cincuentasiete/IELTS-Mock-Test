@@ -41,6 +41,7 @@ import {
   updateAttemptDetails,
   buildAttempt,
   renderExerciseLogHtml,
+  renderExerciseLogDetailHtml,
   renderExerciseLogEntryHtml,
 } from "./log.mjs";
 import { collectAnswerKey, scorePaper } from "./score.mjs";
@@ -235,6 +236,10 @@ function parseRoute(hash) {
   }
   if (clean === "settings") {
     return { view: "settings" };
+  }
+  const detailMatch = clean.match(/^log\/detail\/(.+)$/);
+  if (detailMatch) {
+    return { view: "log-detail", attemptId: decodeURIComponent(detailMatch[1]) };
   }
   if (clean === "log" || clean === "log/time") {
     return { view: "log", mode: "time" };
@@ -603,11 +608,22 @@ function renderLogView(mode) {
   stopExamTimer();
   state.exam = null;
   document.body.classList.remove("in-exam");
+  state.logMode = mode === "test" ? "test" : "time";
   root.innerHTML = renderExerciseLogHtml({
     attempts: loadLogAttempts(),
     mode,
     backHash: boardHash(),
   });
+}
+
+function renderLogDetailView(attemptId) {
+  stopExamTimer();
+  state.exam = null;
+  document.body.classList.remove("in-exam");
+  const attempts = loadLogAttempts();
+  const attempt = attempts.find((item) => item.id === attemptId) || null;
+  const backHash = state.logMode === "test" ? "#log/test" : "#log/time";
+  root.innerHTML = renderExerciseLogDetailHtml({ attempt, backHash });
 }
 
 /* ---------- Full-Screen Exam Shell (#exam/<book>/<test>/<module>) ---------- */
@@ -1945,6 +1961,9 @@ async function renderRoute() {
   } else if (route.view === "log") {
     window.scrollTo(0, 0);
     renderLogView(route.mode);
+  } else if (route.view === "log-detail") {
+    window.scrollTo(0, 0);
+    renderLogDetailView(route.attemptId);
   } else if (route.view === "result") {
     window.scrollTo(0, 0);
     await renderScoreResult(route.bookNumber, route.setNumber, route.moduleKey);

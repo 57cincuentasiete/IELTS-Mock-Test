@@ -2,16 +2,19 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
-## 2026-12-06 — Antigravity (Detailed Exercise Logs for Listening, Reading, and Writing)
+## 2026-12-06 — Antigravity (Detailed Exercise Logs on dedicated pages)
 
-- Updated `scorePaper` (`assets/js/score.mjs`) to return `wrongAnswers`
-  (`{ number, given, expected }`) alongside `raw` and `band`.
-- Updated `assets/js/log.mjs`, `assets/js/app.mjs`, and `assets/css/style.css` to
-  record and display detailed Exercise Logs:
-  - Listening & Reading: **Time spent**, **Raw score** (`X / 40`), **IELTS band**,
-    and expandable **Wrong answers** list (candidate answer vs. correct answer).
-  - Writing: **Time spent**, **IELTS band**, and expandable **AI response**
-    (model, criteria breakdown, general comment, per-task comments, and key points).
+- Removed the `Raw score` column and inline expandable rows from the Exercise
+  Log list (`assets/js/log.mjs`), replacing them with a **Details** (`View →`)
+  link in each row pointing to `#log/detail/<id>`.
+- Added dedicated detailed log pages (`renderExerciseLogDetailHtml` in
+  `assets/js/log.mjs`, `#log/detail/<id>` route in `assets/js/app.mjs`,
+  styles in `assets/css/style.css`):
+  - Listening & Reading: **Time consumption**, **Raw score** (`X / 40`),
+    **IELTS band**, and **Wrong answers** list (candidate answer vs. correct answer).
+  - Writing: **Time consumption**, **AI model**, **IELTS band**, and full
+    **AI model response** (criteria breakdown, general comment, per-task feedback,
+    and actionable points).
 
 ## 2026-12-06 — Antigravity (Most recently finished wording & Show by Catalogue history)
 
