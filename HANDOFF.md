@@ -2,6 +2,8 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+- Removed `#set/<book>/<test>` overview pages; Back on `#prep` now returns
+  directly to `#board`.
 - Moved the 3 main-board entrances (`Resource library`, `AI Scoring Config`,
   `Exercise Log`) to the bottom of the test list (`.board-entrances`).
 

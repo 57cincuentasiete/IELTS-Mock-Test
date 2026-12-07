@@ -187,7 +187,7 @@ function recordFields(attempt) {
 function recordCells(attempt, { includeTest }) {
   const fields = recordFields(attempt);
   const testCell = includeTest
-    ? `<td><a href="#set/${attempt.bookNumber}/${attempt.setNumber}">${escapeHtml(attempt.title)}</a></td>`
+    ? `<td><a href="#prep/${attempt.bookNumber}/${attempt.setNumber}/${attempt.moduleKey}">${escapeHtml(attempt.title)}</a></td>`
     : "";
   return `<tr data-attempt-id="${escapeHtml(attempt.id)}" data-mod="${escapeHtml(attempt.moduleKey)}">
     ${testCell}
@@ -197,7 +197,7 @@ function recordCells(attempt, { includeTest }) {
 
 function recordCard(attempt, { includeTest }) {
   const title = includeTest
-    ? `<h3 class="log-card-title"><a href="#set/${attempt.bookNumber}/${attempt.setNumber}">${escapeHtml(attempt.title)}</a></h3>`
+    ? `<h3 class="log-card-title"><a href="#prep/${attempt.bookNumber}/${attempt.setNumber}/${attempt.moduleKey}">${escapeHtml(attempt.title)}</a></h3>`
     : "";
   const rows = recordFields(attempt)
     .map(
@@ -262,7 +262,7 @@ function renderTestOrder(attempts) {
     .map((group) => {
       const headingId = `log-test-${group.bookNumber}-${group.setNumber}`;
       return `<section class="log-group" aria-labelledby="${headingId}">
-        <h2 id="${headingId}"><a href="#set/${group.bookNumber}/${group.setNumber}">${escapeHtml(group.title)}</a></h2>
+        <h2 id="${headingId}"><a href="#board/catalogue">${escapeHtml(group.title)}</a></h2>
         ${renderTable(group.records, {
           includeTest: false,
           caption: `${group.title} finishes`,

@@ -251,11 +251,6 @@ function parseRoute(hash) {
       };
     }
   }
-  const setMatch = clean.match(/^set\/(\d+)\/(\d+)$/);
-  if (setMatch) {
-    const set = getTestSet(setMatch[1], setMatch[2]);
-    if (set) return { view: "set", bookNumber: set.bookNumber, setNumber: set.setNumber };
-  }
   const fixtureResult = clean.match(/^result\/fixture\/(listening|reading)$/);
   if (fixtureResult) {
     return { view: "fixture-result", moduleKey: fixtureResult[1] };
@@ -595,72 +590,6 @@ function renderLogView(mode) {
   });
 }
 
-/* ---------- Set Overview (#set/<book>/<test>) ---------- */
-
-function renderSetOverview(bookNumber, setNumber) {
-  stopExamTimer();
-  state.exam = null;
-  document.body.classList.remove("in-exam");
-
-  const book = getBook(bookNumber);
-  const set = getTestSet(bookNumber, setNumber);
-
-  const setSwitcher = book.sets
-    .map(
-      (s) =>
-        `<a class="btn btn-sm ${s.setNumber === setNumber ? "btn-primary" : "btn-outline"}" href="#set/${bookNumber}/${s.setNumber}">Test ${s.setNumber}</a>`
-    )
-    .join("");
-
-  const moduleCards = MODULE_ORDER.map((mKey) => {
-    const mod = MODULES[mKey];
-    const partLines = mod.parts.map((p) => `<li>${escapeHtml(p.instruction)}</li>`).join("");
-    return `<article class="module-board-card" data-mod="${escapeHtml(mod.key)}">
-      <div class="module-board-body">
-        <div class="module-board-top">
-          <h2>${escapeHtml(mod.title)}</h2>
-          <span class="module-duration">${escapeHtml(mod.shortTime)}</span>
-        </div>
-        <ul class="module-parts-summary">
-          ${partLines}
-        </ul>
-      </div>
-      <div class="module-board-footer">
-        <span class="status-badge">${mod.parts.length} Parts</span>
-        <a class="btn btn-primary" href="${prepHash(bookNumber, setNumber, mod.key)}">
-          Start ${escapeHtml(mod.title)} &rarr;
-        </a>
-      </div>
-    </article>`;
-  }).join("");
-
-  const backHash =
-    state.boardMode === "type" ? `#board/type/${state.selectedType}` : "#board/catalogue";
-
-  root.innerHTML = `
-    <div class="container set-overview-page">
-      <div class="breadcrumb-bar">
-        <a class="btn btn-outline btn-sm" href="${backHash}">&larr; Back to Main Test Board</a>
-        <span class="status-badge">Set ID: ${escapeHtml(set.id.toUpperCase())}</span>
-      </div>
-
-      <section class="set-header-card">
-        <h1>${escapeHtml(set.fullTitle)}</h1>
-        <p class="board-subtitle">
-          Choose a test section below to enter the computer-delivered exam room.
-        </p>
-        <div class="set-switcher-pills" aria-label="Switch test set in ${escapeHtml(book.title)}">
-          ${setSwitcher}
-        </div>
-      </section>
-
-      <div class="modules-board-grid">
-        ${moduleCards}
-      </div>
-    </div>
-  `;
-}
-
 /* ---------- Full-Screen Exam Shell (#exam/<book>/<test>/<module>) ---------- */
 
 function initExamState(bookNumber, setNumber, moduleKey, content = null) {
@@ -807,7 +736,7 @@ function renderPrepView(bookNumber, setNumber, moduleKey) {
   const set = resolveSet(bookNumber, setNumber);
   const mod = MODULES[moduleKey];
   const startHash = `#exam/${bookNumber}/${setNumber}/${moduleKey}`;
-  const backHash = `#set/${bookNumber}/${setNumber}`;
+  const backHash = boardHash();
   root.innerHTML = renderPrepHtml({ set, mod, moduleKey, startHash, backHash });
   bindPrep();
 }
@@ -971,7 +900,6 @@ function renderExamView(bookNumber, setNumber, moduleKey, content = null) {
           </button>
           <button type="button" class="help-btn" data-action="open-help">Help</button>
           <button type="button" class="help-btn" data-action="open-hide-screen">Hide</button>
-          <a class="help-btn exit-btn" href="#set/${bookNumber}/${setNumber}">Test Overview</a>
           <a class="help-btn exit-btn" href="${backBoardHash}">Main Board</a>
         </div>
       </header>
@@ -1689,7 +1617,7 @@ async function renderScoreResult(bookNumber, setNumber, moduleKey) {
         paperTitle: set ? set.fullTitle : "",
         result: null,
         unavailableMessage: "No writing composition found to score. Open Writing and finish a composition first.",
-        backHash: `#set/${bookNumber}/${setNumber}`,
+        backHash: "",
         boardHash: boardHash(),
       });
       return;
@@ -1700,7 +1628,7 @@ async function renderScoreResult(bookNumber, setNumber, moduleKey) {
       moduleTitle: MODULES[moduleKey].title,
       paperTitle: submission.paperTitle || (set ? set.fullTitle : ""),
       loading: true,
-      backHash: `#set/${bookNumber}/${setNumber}`,
+      backHash: "",
       boardHash: boardHash(),
     });
 
@@ -1723,7 +1651,7 @@ async function renderScoreResult(bookNumber, setNumber, moduleKey) {
         moduleTitle: MODULES[moduleKey].title,
         paperTitle: submission.paperTitle || (set ? set.fullTitle : ""),
         result,
-        backHash: `#set/${bookNumber}/${setNumber}`,
+        backHash: "",
         boardHash: boardHash(),
       });
     } catch (err) {
@@ -1736,7 +1664,7 @@ async function renderScoreResult(bookNumber, setNumber, moduleKey) {
         unavailableMessage:
           (err && err.message) ||
           "Writing scoring is unavailable. Configure your API key, Base URL, and model in AI Scoring Config.",
-        backHash: `#set/${bookNumber}/${setNumber}`,
+        backHash: "",
         boardHash: boardHash(),
       });
     }
@@ -1749,7 +1677,7 @@ async function renderScoreResult(bookNumber, setNumber, moduleKey) {
     moduleTitle: MODULES[moduleKey].title,
     paperTitle: set ? set.fullTitle : "",
     result,
-    backHash: `#set/${bookNumber}/${setNumber}`,
+    backHash: "",
     boardHash: boardHash(),
   });
 }
@@ -1789,10 +1717,7 @@ async function renderRoute() {
   closeSpeakingUi();
   closePrepUi();
   const route = parseRoute(window.location.hash);
-  if (route.view === "set") {
-    window.scrollTo(0, 0);
-    renderSetOverview(route.bookNumber, route.setNumber);
-  } else if (route.view === "library") {
+  if (route.view === "library") {
     window.scrollTo(0, 0);
     renderLibraryView();
   } else if (route.view === "settings") {
