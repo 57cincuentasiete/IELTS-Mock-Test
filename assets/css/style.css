@@ -2953,6 +2953,61 @@ body.in-exam #site-footer {
   height: auto;
 }
 
+.gel-figure-split {
+  display: grid;
+  grid-template-columns: minmax(320px, 1.15fr) minmax(300px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.gel-part-figure-split {
+  padding: 12px 32px 24px;
+}
+
+.gel-part-figure-split .gel-group {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.gel-figure-col {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+}
+
+.gel-figure-split .listening-figure {
+  margin: 0;
+}
+
+.gel-figure-split .listening-figure img {
+  width: 100%;
+  max-width: 100%;
+  max-height: calc(100vh - 210px);
+  object-fit: contain;
+  border: 1px solid #d9dee3;
+  background: #ffffff;
+}
+
+.gel-figure-questions .gel-grid {
+  grid-template-columns: 1fr;
+  row-gap: 18px;
+}
+
+@media (max-width: 900px) {
+  .gel-figure-split {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .gel-figure-col {
+    position: static;
+  }
+
+  .gel-figure-split .listening-figure img {
+    max-height: none;
+  }
+}
+
 .gel-sheet-title {
   margin: 0 0 12px;
   font-size: 16px;

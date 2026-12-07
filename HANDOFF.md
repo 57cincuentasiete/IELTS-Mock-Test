@@ -2,6 +2,14 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-07 — Antigravity (Two-column split layout for Listening figure/map groups)
+
+- Wrapped Listening groups (and parts) containing a `figure` in a responsive
+  two-column `.gel-figure-split` layout (`assets/js/listening.mjs`,
+  `assets/css/style.css`) with a sticky, viewport-fitted diagram column on the
+  left and single-column questions on the right (collapsing to 1 column under
+  900px) so maps/pictures and their questions stay visible together on one page.
+
 ## 2026-12-07 — Antigravity (Sheet/table, flow-chart, and group figure support + Cambridge 21 update)
 
 - Added structured `table` (sheet/form), `flowchart`, and group-level `figure`

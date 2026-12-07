@@ -857,4 +857,37 @@ assert.equal(mergedListening.audioTracks[1].url, "./api/recordings/44444444-4444
 const missingStored = await loadStoredModuleContent("c4-t1", "reading", async () => new Response("Unavailable", { status: 503 }));
 assert.equal(missingStored, null);
 
+const splitFigureHtml = renderListeningWorkspaceHtml(
+  {
+    currentQuestion: 15,
+    answers: {},
+    content: {
+      module: "listening",
+      parts: [
+        {
+          index: 2,
+          groups: [
+            {
+              heading: "Questions 15 - 16",
+              type: "select",
+              figure: "data:image/png;base64,iVBORw0KGgo=",
+              figureAlt: "Site map",
+              options: ["A", "B", "C"],
+              questions: [
+                { number: 15, text: "Reception" },
+                { number: 16, text: "Cafe" },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  MODULES.listening.parts[1]
+);
+assert.match(splitFigureHtml, /class="gel-figure-split"/, "Listening group with figure should render two-column split");
+assert.match(splitFigureHtml, /class="gel-figure-col"/, "Listening figure split should wrap image column");
+assert.match(splitFigureHtml, /class="gel-figure-questions"/, "Listening figure split should wrap questions column");
+assert.ok(!/style="/.test(splitFigureHtml), "Listening figure split stays free of inline styles");
+
 console.log("PASS  Cambridge 4-21 catalog (72 blank sets), modules, relative paths & CSP checks");

@@ -221,6 +221,14 @@ function flowchartBlock(exam, group) {
   return `${title}<div class="gel-flowchart">${body}</div>`;
 }
 
+function wrapWithFigure(groupFigure, contentHtml) {
+  if (!groupFigure) return contentHtml;
+  return `<div class="gel-figure-split">
+    <div class="gel-figure-col">${groupFigure}</div>
+    <div class="gel-figure-questions">${contentHtml}</div>
+  </div>`;
+}
+
 function groupBlock(exam, part, group) {
   const questions = (group.questions || []).filter(
     (question) => question.number >= part.range[0] && question.number <= part.range[1]
@@ -237,8 +245,7 @@ function groupBlock(exam, part, group) {
       html: `<section class="gel-group" data-group-type="table">
         <h2>${esc(heading)}</h2>
         ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
-        ${groupFigure}
-        ${tableBlock(exam, group)}
+        ${wrapWithFigure(groupFigure, tableBlock(exam, group))}
       </section>`,
       used: questions.map((question) => question.number),
     };
@@ -248,8 +255,7 @@ function groupBlock(exam, part, group) {
       html: `<section class="gel-group" data-group-type="flowchart">
         <h2>${esc(heading)}</h2>
         ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
-        ${groupFigure}
-        ${flowchartBlock(exam, group)}
+        ${wrapWithFigure(groupFigure, flowchartBlock(exam, group))}
       </section>`,
       used: questions.map((question) => question.number),
     };
@@ -260,8 +266,7 @@ function groupBlock(exam, part, group) {
       html: `<section class="gel-group" data-group-type="multi">
         <h2>${esc(heading)}</h2>
         ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
-        ${groupFigure}
-        <div class="gel-grid">${multiChoiceBlock(exam, questions, multi)}</div>
+        ${wrapWithFigure(groupFigure, `<div class="gel-grid">${multiChoiceBlock(exam, questions, multi)}</div>`)}
       </section>`,
       used: questions.map((question) => question.number),
     };
@@ -287,8 +292,7 @@ function groupBlock(exam, part, group) {
     html: `<section class="gel-group" data-group-type="${esc(group.type || "gap")}">
       <h2>${esc(heading)}</h2>
       ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
-      ${groupFigure}
-      <div class="gel-grid">${cards}</div>
+      ${wrapWithFigure(groupFigure, `<div class="gel-grid">${cards}</div>`)}
     </section>`,
     used: questions.map((question) => question.number),
   };
@@ -326,6 +330,13 @@ export function renderListeningWorkspaceHtml(exam, part) {
       ? `<p class="practice-script">Shown because this sample has no audio file yet. A recorded test hides the script.</p>
           <pre class="practice-script-body">${esc(cpart.script)}</pre>`
       : "";
+  const paper = `<div class="gel-paper" aria-label="Listening questions">${paperHtml(exam, part)}</div>`;
+  const mainBody = figure
+    ? `<div class="gel-figure-split gel-part-figure-split">
+        <div class="gel-figure-col">${figure}</div>
+        <div class="gel-figure-questions">${paper}</div>
+      </div>`
+    : paper;
 
   return `
     <div class="gel-scroll">
@@ -333,8 +344,7 @@ export function renderListeningWorkspaceHtml(exam, part) {
         <h1>${esc(part.label)}</h1>
         <p>${esc(gelRange(part.instruction))}</p>
       </section>
-      ${figure}
-      <div class="gel-paper" aria-label="Listening questions">${paperHtml(exam, part)}</div>
+      ${mainBody}
       <aside id="gel-script" class="gel-script" hidden>
         <h2>Practice script</h2>
         ${script || "<p>No script for this part.</p>"}
