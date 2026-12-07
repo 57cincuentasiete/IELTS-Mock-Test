@@ -69,38 +69,40 @@ function gapLine(exam, n, text) {
   </article>`;
 }
 
-function stripOptionPrefix(option, letter) {
+function optionKey(option, index, mode) {
+  if (mode === "plain") return String(option);
+  if (mode === "select") {
+    const token = String(option || "").trim().split(/\s+/)[0] || "";
+    return token.replace(/[.):]+$/, "") || String.fromCharCode(65 + index);
+  }
+  return String.fromCharCode(65 + index);
+}
+
+function stripOptionPrefix(option, key) {
   const text = String(option || "").trim();
-  const re = new RegExp(`^${letter}(?:[.):]?\\s+)(.+)$`);
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`^${escaped}(?:[.):]?\\s+)(.+)$`);
   const match = text.match(re);
   return match ? match[1].trim() : text;
 }
 
 function choiceBlock(exam, n, text, options, mode) {
   const value = answerValue(exam, n);
-  let controls = "";
-  if (mode === "select") {
-    controls = `<select class="answer answer-select" data-q-input="${n}" data-answer-id="${n}" aria-label="Answer for question ${n}">
-      <option value="">Select</option>
-      ${options
-        .map((option) => {
-          const key = String(option).split(/\s+/)[0];
-          return `<option value="${esc(key)}" ${value === key ? "selected" : ""}>${esc(option)}</option>`;
-        })
-        .join("")}
-    </select>`;
-  } else {
-    controls = `<div class="gel-choices" role="radiogroup" aria-label="Question ${n} choices">${options
-      .map((option, index) => {
-        const letter = mode === "plain" ? String(option) : String.fromCharCode(65 + index);
-        const labelText = mode === "mcq" ? stripOptionPrefix(option, letter) : String(option);
-        return `<label class="gel-choice">
-          <input type="radio" class="answer" name="q-${n}" value="${esc(letter)}" data-q-input="${n}" data-question-id="${n}" ${value === letter ? "checked" : ""}>
-          <span class="gel-choice-text">${esc(labelText)}</span>
-        </label>`;
-      })
-      .join("")}</div>`;
-  }
+  const allShort =
+    mode === "select" &&
+    options.length > 0 &&
+    options.every((opt) => String(opt || "").trim().length <= 4);
+  const groupClass = allShort ? "gel-choices gel-choices-inline" : "gel-choices";
+  const controls = `<div class="${groupClass}" role="radiogroup" aria-label="Question ${n} choices">${options
+    .map((option, index) => {
+      const key = optionKey(option, index, mode);
+      const labelText = mode === "plain" ? String(option) : stripOptionPrefix(option, key);
+      return `<label class="gel-choice">
+        <input type="radio" class="answer" name="q-${n}" value="${esc(key)}" data-q-input="${n}" data-question-id="${n}" ${value === key ? "checked" : ""}>
+        <span class="gel-choice-text">${esc(labelText)}</span>
+      </label>`;
+    })
+    .join("")}</div>`;
   return `<article id="q-slot-${n}" class="gel-q" data-q="${n}">
     <p class="gel-stem">${numberBox(exam, n)} <span class="gel-stem-text">${esc(text || "")}</span></p>
     ${controls}
@@ -115,10 +117,6 @@ function groupBlock(exam, part, group) {
   const heading = gelRange(
     group.heading || `Questions ${questions[0].number} - ${questions[questions.length - 1].number}`
   );
-  const optionList =
-    group.type === "select" && group.options
-      ? `<ul class="q-group-list">${group.options.map((option) => `<li>${esc(option)}</li>`).join("")}</ul>`
-      : "";
   const cards = questions
     .map((question) => {
       if (group.type === "mcq") {
@@ -140,7 +138,6 @@ function groupBlock(exam, part, group) {
     html: `<section class="gel-group" data-group-type="${esc(group.type || "gap")}">
       <h2>${esc(heading)}</h2>
       ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
-      ${optionList}
       <div class="gel-grid">${cards}</div>
     </section>`,
     used: questions.map((question) => question.number),

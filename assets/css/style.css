@@ -2705,7 +2705,8 @@ body.in-exam #site-footer {
   align-items: start;
 }
 
-.gel-group[data-group-type="mcq"] .gel-grid {
+.gel-group[data-group-type="mcq"] .gel-grid,
+.gel-group[data-group-type="select"] .gel-grid {
   row-gap: 32px;
 }
 
@@ -2816,6 +2817,12 @@ body.in-exam #site-footer {
   gap: 10px;
   margin: 0;
   padding-left: 28px;
+}
+
+.gel-choices-inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px 20px;
 }
 
 .gel-choice {

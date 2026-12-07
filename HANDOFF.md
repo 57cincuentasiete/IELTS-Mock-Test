@@ -2,6 +2,15 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Matching / select choices as CD-IELTS radio options)
+
+- Replaced `<select>` dropdowns and the redundant top option list on `select`
+  matching groups (`assets/js/listening.mjs`, `assets/js/reading.mjs`,
+  `assets/css/style.css`) with the same clean CD-IELTS radio-button form used
+  by MCQs (stripping leading letter prefixes on descriptive options while
+  keeping the option letter/key as `value` for scoring, and wrapping compact
+  bare-letter options inline via `.gel-choices-inline`).
+
 ## 2026-12-06 — Antigravity (CD-IELTS fill-in-the-blanks layout)
 
 - Updated Listening and Reading fill-in-the-blanks (`gap`) questions

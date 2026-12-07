@@ -107,7 +107,7 @@ const part1MCQ = renderReadingQuestionsHtml({ ...exam, currentQuestion: 10 }, pa
 assert.match(part1MCQ, /type="radio"[^>]*value="B"/, "Multiple-choice radios expected for question 10");
 const part3 = MODULES.reading.parts[2];
 const part3Q = renderReadingQuestionsHtml({ ...exam, currentQuestion: 27 }, part3);
-assert.match(part3Q, /<select[^>]*data-q-input="27"/, "Select control expected for question 27");
+assert.match(part3Q, /type="radio"[^>]*data-q-input="27"/, "Radio choice control expected for question 27");
 assert.match(part3Q, /id="q-slot-40"/, "Questions without content must still render a generic slot");
 const blank = renderReadingWorkspaceHtml({ ...exam, content: null }, part1);
 assert.match(blank, /id="q-slot-13"/, "Reading without content must still render question slots");
@@ -187,7 +187,7 @@ const listeningExam = {
 const listeningHtml = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[1]);
 assert.match(listeningHtml, /listening-map\.svg/, "Listening part 2 must show the map");
 assert.match(listeningHtml, /id="q-slot-11"/);
-assert.match(listeningHtml, /class="answer answer-select"/, "Listening answers are selects and gaps on the paper");
+assert.match(listeningHtml, /type="radio"[^>]*data-q-input="11"/, "Listening matching choices use radio buttons on the paper");
 assert.ok(!/q-card/.test(listeningHtml), "Listening uses the question paper, not reading accordion cards");
 const listeningPart1 = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[0]);
 assert.match(listeningPart1, /class="answer answer-input"/, "Listening gaps are inline text answers");

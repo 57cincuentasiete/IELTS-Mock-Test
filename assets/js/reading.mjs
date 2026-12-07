@@ -41,9 +41,10 @@ function findQuestionDef(content, partIndex, number) {
   return null;
 }
 
-function stripOptionPrefix(option, letter) {
+function stripOptionPrefix(option, key) {
   const text = String(option || "").trim();
-  const re = new RegExp(`^${letter}(?:[.):]?\\s+)(.+)$`);
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`^${escaped}(?:[.):]?\\s+)(.+)$`);
   const match = text.match(re);
   return match ? match[1].trim() : text;
 }
@@ -81,18 +82,22 @@ function controlHtml(def, n, value) {
 
   if (type === "select") {
     const opts = def.group.options || [];
-    return `<select class="square-select answer-select" data-q-input="${n}" aria-label="Answer for question ${n}">
-      <option value="">Select</option>
-      ${opts
-        .map((o) => {
-          const key = String(o).split(/\s+/)[0];
-          return `<option value="${esc(key)}" ${value === key ? "selected" : ""}>${esc(o)}</option>`;
-        })
-        .join("")}
-    </select>`;
+    const allShort = opts.length > 0 && opts.every((o) => String(o || "").trim().length <= 4);
+    const groupClass = allShort ? "gel-choices gel-choices-inline" : "gel-choices";
+    return `<div class="${groupClass}" role="radiogroup" aria-label="Question ${n} choices">${opts
+      .map((o, i) => {
+        const token = String(o || "").trim().split(/\s+/)[0] || "";
+        const key = token.replace(/[.):]+$/, "") || String.fromCharCode(65 + i);
+        const labelText = stripOptionPrefix(o, key);
+        return `<label class="gel-choice">
+          <input type="radio" class="answer" name="q-${n}" value="${esc(key)}" data-q-input="${n}" ${value === key ? "checked" : ""}>
+          <span class="gel-choice-text">${esc(labelText)}</span>
+        </label>`;
+      })
+      .join("")}</div>`;
   }
 
-  return `<input type="text" class="answer-input" autocomplete="off" data-q-input="${n}" placeholder="Answer" value="${esc(value || "")}" aria-label="Answer for question ${n}">`;
+  return `<input type="text" class="answer-input" autocomplete="off" data-q-input="${n}" placeholder="${n}" value="${esc(value || "")}" aria-label="Answer for question ${n}">`;
 }
 
 function formatInstruction(text) {
@@ -135,10 +140,6 @@ export function renderReadingQuestionsHtml(exam, part) {
     nums.forEach((n) => defined.add(n));
 
     const heading = gelRange(group.heading || `Questions ${nums[0]} - ${nums[nums.length - 1]}`);
-    const list =
-      group.type === "select" && group.options
-        ? `<ul class="q-group-list">${group.options.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>`
-        : "";
     const cards = nums
       .map((n) => cardHtml(exam, part.index, n, findQuestionDef(exam.content, part.index, n)))
       .join("");
@@ -146,7 +147,6 @@ export function renderReadingQuestionsHtml(exam, part) {
     blocks.push(`<section class="q-group" data-group-type="${esc(group.type || "gap")}">
       <h4 class="q-group-heading">${esc(heading)}</h4>
       ${group.instruction ? `<p class="q-group-instruction">${formatInstruction(group.instruction)}</p>` : ""}
-      ${list}
       ${cards}
     </section>`);
   }
