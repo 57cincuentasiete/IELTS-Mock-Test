@@ -4,9 +4,20 @@ import { newest } from "./shape.mjs";
 
 let schemaReady = null;
 
+function schemaStatements() {
+  return SCHEMA_SQL.split(";")
+    .map((s) => s.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
+
 function ensureSchema(db) {
   if (!schemaReady) {
-    schemaReady = db.exec(SCHEMA_SQL).catch((err) => {
+    const stmts = schemaStatements();
+    const run =
+      typeof db.batch === "function"
+        ? db.batch(stmts.map((s) => db.prepare(s)))
+        : db.exec(stmts.join(";\n") + ";");
+    schemaReady = Promise.resolve(run).catch((err) => {
       schemaReady = null;
       throw err;
     });
