@@ -143,6 +143,22 @@ export function saveAttempt(attempt, storage = defaultStorage()) {
   return next;
 }
 
+export function updateAttemptBand(attemptId, band, storage = defaultStorage()) {
+  if (!attemptId || !storage) return [];
+  const next = loadAttempts(storage);
+  const bandNumber = Number(band);
+  if (band == null || band === "" || !Number.isFinite(bandNumber)) return next;
+  const idx = next.findIndex((item) => item.id === String(attemptId));
+  if (idx === -1) return next;
+  next[idx] = { ...next[idx], band: bandNumber };
+  try {
+    storage.setItem(LOG_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage errors.
+  }
+  return next;
+}
+
 export function attemptsInTimeOrder(attempts) {
   return [...attempts].sort((a, b) => {
     if (a.finishedAt !== b.finishedAt) return a.finishedAt < b.finishedAt ? 1 : -1;

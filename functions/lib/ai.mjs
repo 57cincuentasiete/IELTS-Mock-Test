@@ -90,10 +90,72 @@ function normalizeRetryPolicy(value) {
 }
 
 function normalizeBand(value) {
-  const num = Number(value);
+  if (value === null || value === undefined || value === "") return null;
+  let num = Number(value);
+  if (!Number.isFinite(num) && typeof value === "string") {
+    const match = value.trim().match(/^(?:band\s*)?(\d+(?:\.\d+)?)$/i);
+    if (match) num = Number(match[1]);
+  }
   if (!Number.isFinite(num)) return null;
   const clamped = Math.min(9, Math.max(0, num));
   return Math.round(clamped * 2) / 2;
+}
+
+function countWords(text) {
+  const trimmed = String(text || "").trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+function normalizeCriteria(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const taskAchievement = normalizeBand(
+    raw.taskAchievement ?? raw.taskResponse ?? raw.task_achievement ?? raw.task_response
+  );
+  const coherenceAndCohesion = normalizeBand(
+    raw.coherenceAndCohesion ?? raw.coherence_and_cohesion
+  );
+  const lexicalResource = normalizeBand(raw.lexicalResource ?? raw.lexical_resource);
+  const grammaticalRangeAndAccuracy = normalizeBand(
+    raw.grammaticalRangeAndAccuracy ?? raw.grammatical_range_and_accuracy
+  );
+  const out = {};
+  if (taskAchievement !== null) out.taskAchievement = taskAchievement;
+  if (coherenceAndCohesion !== null) out.coherenceAndCohesion = coherenceAndCohesion;
+  if (lexicalResource !== null) out.lexicalResource = lexicalResource;
+  if (grammaticalRangeAndAccuracy !== null) out.grammaticalRangeAndAccuracy = grammaticalRangeAndAccuracy;
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function normalizeTaskFeedback(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const rawIndex = item.index ?? item.task;
+    let index = Number(rawIndex);
+    if (!Number.isInteger(index) && typeof rawIndex === "string") {
+      const m = rawIndex.trim().match(/^(?:task|part)?\s*([12])$/i);
+      if (m) index = Number(m[1]);
+    }
+    if (!Number.isInteger(index) || index < 1 || index > 2) continue;
+    const band = normalizeBand(item.band);
+    const comment = String(item.comment || "").trim().slice(0, 600);
+    if (band === null && !comment) continue;
+    out.push({ index, band, comment });
+  }
+  return out;
+}
+
+function extractMessageText(completion) {
+  const content = completion?.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => (typeof part === "string" ? part : part && typeof part.text === "string" ? part.text : ""))
+      .join("\n");
+  }
+  return "";
 }
 
 function retryCountFor(policy) {
@@ -139,14 +201,44 @@ function extractScoreJson(text) {
   const braceEnd = candidate.lastIndexOf("}");
   const slice = braceStart !== -1 && braceEnd > braceStart ? candidate.slice(braceStart, braceEnd + 1) : candidate;
   const parsed = JSON.parse(slice);
-  const band = normalizeBand(parsed.band);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Scoring response must be a JSON object.");
+  }
+  const criteria = normalizeCriteria(parsed.criteria);
+  const tasks = normalizeTaskFeedback(parsed.tasks);
+  let band = normalizeBand(parsed.band);
+  if (band === null && tasks.length > 0) {
+    const t1 = tasks.find((t) => t.index === 1 && t.band !== null);
+    const t2 = tasks.find((t) => t.index === 2 && t.band !== null);
+    if (t1 && t2) {
+      band = normalizeBand((t1.band + 2 * t2.band) / 3);
+    } else if (t1 || t2) {
+      band = (t2 || t1).band;
+    }
+  }
+  if (band === null && criteria) {
+    const vals = Object.values(criteria);
+    if (vals.length > 0) {
+      band = normalizeBand(vals.reduce((a, b) => a + b, 0) / vals.length);
+    }
+  }
   if (band === null) throw new Error("Missing numeric band.");
+  const generalComment = String(
+    parsed.generalComment ??
+      parsed.general_comment ??
+      parsed.overallComment ??
+      parsed.overall_comment ??
+      parsed.summary ??
+      parsed.feedback ??
+      parsed.comment ??
+      ""
+  ).trim();
   const comments = Array.isArray(parsed.comments)
     ? parsed.comments.map((c) => String(c || "").trim()).filter(Boolean).slice(0, 6)
-    : parsed.comment
+    : !generalComment && parsed.comment
       ? [String(parsed.comment).trim()]
       : [];
-  return { band, comments };
+  return { band, criteria, tasks, generalComment, comments };
 }
 
 export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetch) {
@@ -250,46 +342,77 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
       }
 
       const tasks = Array.isArray(payload.tasks)
-        ? payload.tasks
+        ? payload.tasks.filter((t) => t && typeof t === "object" && !Array.isArray(t))
         : payload.text !== undefined
           ? [{ index: 1, prompt: payload.prompt || "", text: payload.text || "", minWords: payload.minWords || 0 }]
           : [];
       const submitted = tasks.filter((t) => String(t && t.text ? t.text : "").trim().length > 0);
       if (submitted.length === 0) {
-        return json({ error: "No writing composition was submitted to score." }, 400);
+        return json(
+          { error: "No writing answer was submitted to score.", code: "NO_SUBMISSION" },
+          400
+        );
       }
 
-      const userPrompt = submitted
-        .map((t) => {
-          const p = Array.isArray(t.prompt) ? t.prompt.join("\n") : String(t.prompt || "(No task prompt provided)");
-          return `=== Task ${t.index || 1} (minimum ${t.minWords || 150} words) ===\nPrompt:\n${p}\n\nCandidate Composition:\n${String(t.text).trim()}`;
-        })
-        .join("\n\n");
+      const paperHeader = payload.paperTitle ? `Paper: ${String(payload.paperTitle).trim()}\n\n` : "";
+      const userPrompt =
+        paperHeader +
+        tasks
+          .map((t, i) => {
+            const idx = Number(t && t.index) || i + 1;
+            const minWords = Number(t && t.minWords) || (idx === 2 ? 250 : 150);
+            const answerText = String((t && t.text) || "").trim();
+            const words = countWords(answerText);
+            const promptText = Array.isArray(t && t.prompt)
+              ? t.prompt.map((line) => String(line || "").trim()).filter(Boolean).join("\n")
+              : String((t && t.prompt) || "(No task prompt provided)").trim();
+            const visualNote =
+              t && t.imageAlt ? `\nVisual / Diagram Description:\n${String(t.imageAlt).trim()}` : "";
+            const candidateBody = answerText || "(No answer submitted)";
+            return `=== Writing Task ${idx} (recommended minimum: ${minWords} words; candidate word count: ${words} words) ===\nQuestion:\n${promptText}${visualNote}\n\nCandidate Answer:\n${candidateBody}`;
+          })
+          .join("\n\n");
 
-      const upstream = await fetchWithRetry(
-        fetchFn,
-        `${baseUrl}/chat/completions`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey}`,
+      const systemPrompt = [
+        "You are an official IELTS Academic Writing examiner.",
+        "Read all provided Writing task questions and candidate answers carefully, and assess them strictly according to official IELTS Academic Writing Band Descriptors (bands 0.0 to 9.0 in 0.5 increments) across the four official criteria:",
+        "1. Task Achievement (Task 1) / Task Response (Task 2): full coverage of the prompt, clear overview or position, relevant ideas/data, and adequate development (150+ words for Task 1, 250+ words for Task 2).",
+        "2. Coherence and Cohesion: logical organisation, clear progression, paragraphing, cohesive devices, and referencing.",
+        "3. Lexical Resource: vocabulary range, precision, collocation, academic register, and spelling.",
+        "4. Grammatical Range and Accuracy: sentence variety, complex structures, grammatical accuracy, and punctuation.",
+        "Weighting: when both Task 1 and Task 2 have answers, Task 2 carries twice the weight of Task 1: overall band = (Task1 + 2 * Task2) / 3, rounded to the nearest 0.5 band. When only one task is answered, score the answered task on the 0.0-9.0 IELTS band scale and note in generalComment that the other task was not submitted.",
+        "Return ONLY valid JSON matching this exact schema (no markdown or extra text outside JSON):",
+        "{\"band\": number, \"criteria\": {\"taskAchievement\": number, \"coherenceAndCohesion\": number, \"lexicalResource\": number, \"grammaticalRangeAndAccuracy\": number}, \"tasks\": [{\"index\": 1, \"band\": number, \"comment\": \"1-2 sentence assessment of Task 1\"}], \"generalComment\": \"3-5 sentence general comment summarizing strengths, key areas to improve, and concrete advice for reaching the next band\", \"comments\": [\"concise actionable point 1\", \"concise actionable point 2\", \"concise actionable point 3\"]}",
+      ].join("\n");
+
+      let upstream;
+      try {
+        upstream = await fetchWithRetry(
+          fetchFn,
+          `${baseUrl}/chat/completions`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              temperature: 0.2,
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt },
+              ],
+            }),
           },
-          body: JSON.stringify({
-            model,
-            temperature: 0.2,
-            messages: [
-              {
-                role: "system",
-                content:
-                  "You are an IELTS Academic Writing practice rater. Evaluate the candidate's response(s) against the four IELTS Writing criteria (Task Achievement/Response, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy). Return ONLY valid JSON with shape {\"band\": number (0.0 to 9.0 in 0.5 steps), \"comments\": [\"short comment 1\", \"short comment 2\", \"short comment 3\"]}. Keep each comment concise (1-2 sentences).",
-              },
-              { role: "user", content: userPrompt },
-            ],
-          }),
-        },
-        retryPolicy
-      );
+          retryPolicy
+        );
+      } catch {
+        return json(
+          { error: "Could not reach the configured AI provider. Check your Base URL and network.", code: "UPSTREAM_ERROR" },
+          502
+        );
+      }
 
       if (!upstream.ok) {
         return json(
@@ -299,7 +422,7 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
       }
 
       const completion = await upstream.json().catch(() => null);
-      const content = completion?.choices?.[0]?.message?.content;
+      const content = extractMessageText(completion);
       let parsed;
       try {
         parsed = extractScoreJson(content);
@@ -313,6 +436,9 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
       return json({
         marked: true,
         band: parsed.band,
+        criteria: parsed.criteria,
+        tasks: parsed.tasks,
+        generalComment: parsed.generalComment,
         comments: parsed.comments,
         model,
         disclaimer: PRACTICE_DISCLAIMER,

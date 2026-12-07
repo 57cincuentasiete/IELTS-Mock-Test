@@ -83,7 +83,18 @@ export function rememberFinish(storage, input) {
   if (!attempt) return null;
   try {
     const attempts = loadAttempts(storage);
-    attempts.push(attempt);
+    const existingIdx = attempts.findIndex(
+      (item) =>
+        item.bookNumber === attempt.bookNumber &&
+        item.setNumber === attempt.setNumber &&
+        item.moduleKey === attempt.moduleKey &&
+        item.finishedAt === attempt.finishedAt
+    );
+    if (existingIdx !== -1) {
+      attempts[existingIdx] = attempt;
+    } else {
+      attempts.push(attempt);
+    }
     saveAttempts(storage, attempts);
   } catch {
     return null;

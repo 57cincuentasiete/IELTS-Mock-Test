@@ -38,6 +38,7 @@ import { attemptSummaryParts, latestAttempt, loadAttempts, rememberFinish } from
 import {
   loadAttempts as loadLogAttempts,
   saveAttempt,
+  updateAttemptBand,
   buildAttempt,
   renderExerciseLogHtml,
   renderExerciseLogEntryHtml,
@@ -117,6 +118,7 @@ const state = {
   fontScale: "md", // "md" | "lg" | "xl"
   aiConfig: null,
   lastWritingSubmission: null,
+  writingScoreSeq: 0,
 };
 
 function escapeHtml(value) {
@@ -1195,6 +1197,15 @@ document.addEventListener("click", (e) => {
     return;
   }
 
+  if (action === "retry-writing-score") {
+    const route = parseRoute(window.location.hash);
+    if (route.view === "result" && route.moduleKey === "writing") {
+      if (state.lastWritingSubmission) state.lastWritingSubmission.result = null;
+      renderScoreResult(route.bookNumber, route.setNumber, "writing", { forceRetry: true });
+    }
+    return;
+  }
+
   if (action === "finish-test") {
     const exam = state.exam;
     const markable = exam && (exam.moduleKey === "listening" || exam.moduleKey === "reading");
@@ -1202,41 +1213,33 @@ document.addEventListener("click", (e) => {
     const message = markable
       ? "You have selected to end this test. Your answers will be marked. Click OK to finish, or Cancel to return to the questions."
       : scorableWriting
-        ? "You have selected to end this test. Your composition will be sent for practice scoring if AI Scoring Config is set up. Click OK to finish, or Cancel to return to the editor."
+        ? "You have selected to end this test. Your answers will be sent to the connected AI agent for an IELTS band and general comment. Click OK to finish, or Cancel to return to the editor."
         : "You have selected to end this test. Click OK to finish, or Cancel to return to the questions.";
     const back = btn.dataset.href || "#board/catalogue";
     if (window.confirm(message)) {
       const marked = markable ? scorePaper(exam.moduleKey, exam.answers, collectAnswerKey(exam.content)) : null;
       if (exam) {
+        const finishedAt = new Date().toISOString();
+        const savedLog = saveAttempt(buildAttempt(state.exam, finishedAt));
+        const logAttemptId = savedLog.length ? savedLog[savedLog.length - 1].id : "";
         if (scorableWriting) {
-          const contentTasks = (exam.content && Array.isArray(exam.content.tasks)) ? exam.content.tasks : [];
-          state.lastWritingSubmission = {
-            bookNumber: exam.bookNumber,
-            setNumber: exam.setNumber,
-            paperTitle: (resolveSet(exam.bookNumber, exam.setNumber) || {}).fullTitle || "",
-            tasks: MODULES.writing.parts.map((part) => {
-              const t = contentTasks.find((item) => item.index === part.index);
-              return {
-                index: part.index,
-                minWords: (t && t.minWords) || part.minWords,
-                prompt: (t && t.prompt) || part.instruction,
-                text: String(exam.answers[part.index] || ""),
-              };
-            }),
-          };
+          state.lastWritingSubmission = captureWritingSubmission(
+            exam,
+            finishedAt,
+            logAttemptId
+          );
         }
         try {
           rememberFinish(globalThis.localStorage, {
             bookNumber: exam.bookNumber,
             setNumber: exam.setNumber,
             moduleKey: exam.moduleKey,
-            finishedAt: new Date().toISOString(),
+            finishedAt,
             band: marked && marked.marked ? marked.band : null,
           });
         } catch {
           /* The finish still leaves the room when storage is unavailable. */
         }
-        saveAttempt(buildAttempt(state.exam));
       }
       const target = markable || scorableWriting
         ? `#result/${exam.bookNumber}/${exam.setNumber}/${exam.moduleKey}`
@@ -1305,6 +1308,7 @@ document.addEventListener("click", (e) => {
   }
 
   if (action === "goto-part") {
+    if (state.exam.moduleKey === "writing") syncActiveWritingAnswer(state.exam);
     const pIdx = Number(btn.dataset.part);
     const mod = MODULES[state.exam.moduleKey];
     const part = mod.parts.find((p) => p.index === pIdx);
@@ -1364,24 +1368,80 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+function syncActiveWritingAnswer(exam) {
+  if (!exam) return;
+  const writingArea = document.getElementById("writing-response-input");
+  if (writingArea) {
+    const activePart = Number(writingArea.dataset.writingPart);
+    if (Number.isInteger(activePart)) {
+      exam.answers[activePart] = writingArea.value;
+    }
+  }
+}
+
+function captureWritingSubmission(exam, finishedAt, logAttemptId = "") {
+  syncActiveWritingAnswer(exam);
+  const contentTasks = exam.content && Array.isArray(exam.content.tasks) ? exam.content.tasks : [];
+  return {
+    bookNumber: exam.bookNumber,
+    setNumber: exam.setNumber,
+    paperTitle: (resolveSet(exam.bookNumber, exam.setNumber) || {}).fullTitle || "",
+    finishedAt,
+    logAttemptId,
+    result: null,
+    tasks: MODULES.writing.parts.map((part) => {
+      const t =
+        contentTasks.find((item) => item && Number(item.index) === part.index) ||
+        contentTasks[part.index - 1] ||
+        null;
+      const text = String(exam.answers[part.index] || "");
+      return {
+        index: part.index,
+        label: part.label,
+        minWords: (t && t.minWords) || part.minWords,
+        prompt: (t && t.prompt) || part.instruction,
+        imageAlt: (t && t.imageAlt) || "",
+        text,
+        wordCount: countWords(text),
+      };
+    }),
+  };
+}
+
 function openMarkedResult() {
   const exam = state.exam;
-  if (!exam || (exam.moduleKey !== "listening" && exam.moduleKey !== "reading")) return;
-  const marked = scorePaper(exam.moduleKey, exam.answers, collectAnswerKey(exam.content));
+  if (!exam) return;
+  const markable = exam.moduleKey === "listening" || exam.moduleKey === "reading";
+  const scorableWriting = exam.moduleKey === "writing";
+  if (!markable && !scorableWriting) return;
+  const finishedAt = new Date().toISOString();
+  const marked = markable ? scorePaper(exam.moduleKey, exam.answers, collectAnswerKey(exam.content)) : null;
+  const savedLog = saveAttempt(buildAttempt(exam, finishedAt));
+  const logAttemptId = savedLog.length ? savedLog[savedLog.length - 1].id : "";
+  if (scorableWriting) {
+    state.lastWritingSubmission = captureWritingSubmission(
+      exam,
+      finishedAt,
+      logAttemptId
+    );
+  }
   try {
     rememberFinish(globalThis.localStorage, {
       bookNumber: exam.bookNumber,
       setNumber: exam.setNumber,
       moduleKey: exam.moduleKey,
-      finishedAt: new Date().toISOString(),
-      band: marked.marked ? marked.band : null,
+      finishedAt,
+      band: marked && marked.marked ? marked.band : null,
     });
   } catch {
     /* The result still opens when storage is unavailable. */
   }
-  saveAttempt(buildAttempt(exam));
   const target = `#result/${exam.bookNumber}/${exam.setNumber}/${exam.moduleKey}`;
-  if (window.location.hash !== target) window.location.hash = target;
+  if (window.location.hash !== target) {
+    window.location.hash = target;
+  } else {
+    renderRoute();
+  }
 }
 
 function readSettingsFormState() {
@@ -1591,7 +1651,7 @@ async function renderSettingsView() {
   }
 }
 
-async function renderScoreResult(bookNumber, setNumber, moduleKey) {
+async function renderScoreResult(bookNumber, setNumber, moduleKey, { forceRetry = false } = {}) {
   stopExamTimer();
   document.body.classList.remove("in-exam");
   const set = resolveSet(bookNumber, setNumber);
@@ -1617,12 +1677,43 @@ async function renderScoreResult(bookNumber, setNumber, moduleKey) {
         paperTitle: set ? set.fullTitle : "",
         result: null,
         unavailableMessage: "No writing composition found to score. Open Writing and finish a composition first.",
+        showConfigLink: false,
         backHash: "",
         boardHash: boardHash(),
       });
       return;
     }
 
+    const hasAnyText = (submission.tasks || []).some((t) => String(t && t.text ? t.text : "").trim().length > 0);
+    if (!hasAnyText) {
+      root.innerHTML = renderResultHtml({
+        moduleKey,
+        moduleTitle: MODULES[moduleKey].title,
+        paperTitle: submission.paperTitle || (set ? set.fullTitle : ""),
+        result: null,
+        unavailableMessage:
+          "No writing answer was submitted to score. Write an answer in Part 1 or Part 2 and finish the test to receive an IELTS band and general comment.",
+        showConfigLink: false,
+        canRetry: false,
+        backHash: "",
+        boardHash: boardHash(),
+      });
+      return;
+    }
+
+    if (!forceRetry && submission.result && submission.result.marked) {
+      root.innerHTML = renderResultHtml({
+        moduleKey,
+        moduleTitle: MODULES[moduleKey].title,
+        paperTitle: submission.paperTitle || (set ? set.fullTitle : ""),
+        result: submission.result,
+        backHash: "",
+        boardHash: boardHash(),
+      });
+      return;
+    }
+
+    const requestSeq = ++state.writingScoreSeq;
     root.innerHTML = renderResultHtml({
       moduleKey,
       moduleTitle: MODULES[moduleKey].title,
@@ -1633,16 +1724,23 @@ async function renderScoreResult(bookNumber, setNumber, moduleKey) {
     });
 
     try {
-      const result = await scoreWritingComposition({ tasks: submission.tasks });
-      if (window.location.hash !== requestHash) return;
+      const result = await scoreWritingComposition({
+        paperTitle: submission.paperTitle || (set ? set.fullTitle : ""),
+        tasks: submission.tasks,
+      });
+      if (window.location.hash !== requestHash || state.writingScoreSeq !== requestSeq) return;
+      submission.result = result;
       try {
         rememberFinish(globalThis.localStorage, {
           bookNumber,
           setNumber,
           moduleKey,
-          finishedAt: new Date().toISOString(),
+          finishedAt: submission.finishedAt || new Date().toISOString(),
           band: result && result.marked ? result.band : null,
         });
+        if (submission.logAttemptId && result && result.marked && result.band != null) {
+          updateAttemptBand(submission.logAttemptId, result.band);
+        }
       } catch {
         /* ignore storage errors */
       }
@@ -1655,7 +1753,9 @@ async function renderScoreResult(bookNumber, setNumber, moduleKey) {
         boardHash: boardHash(),
       });
     } catch (err) {
-      if (window.location.hash !== requestHash) return;
+      if (window.location.hash !== requestHash || state.writingScoreSeq !== requestSeq) return;
+      const isConfigIssue = Boolean(err && (err.code === "AI_NOT_CONFIGURED" || err.status === 503));
+      const isEmptySub = Boolean(err && err.code === "NO_SUBMISSION");
       root.innerHTML = renderResultHtml({
         moduleKey,
         moduleTitle: MODULES[moduleKey].title,
@@ -1664,6 +1764,8 @@ async function renderScoreResult(bookNumber, setNumber, moduleKey) {
         unavailableMessage:
           (err && err.message) ||
           "Writing scoring is unavailable. Configure your API key, Base URL, and model in AI Scoring Config.",
+        showConfigLink: isConfigIssue,
+        canRetry: !isConfigIssue && !isEmptySub,
         backHash: "",
         boardHash: boardHash(),
       });

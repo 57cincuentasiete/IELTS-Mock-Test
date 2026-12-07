@@ -2,6 +2,32 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Official IELTS Writing scoring & general comment on Finish test)
+
+- Upgraded `POST /api/writing/score` (`functions/lib/ai.mjs`) to send the paper
+  title, all Writing task questions, Task 1 visual/diagram `imageAlt`
+  descriptions, candidate word counts, and both answers to the connected agent,
+  evaluating strictly against official IELTS Academic Writing Band Descriptors
+  (4 criteria + 1/3 Task 1 and 2/3 Task 2 weighting) and returning overall
+  `band`, `criteria`, per-task `tasks`, `generalComment`, and `comments`.
+- Updated the Writing finish & result flow (`assets/js/app.mjs`,
+  `assets/js/result.mjs`, `assets/js/attempts.mjs`, `assets/js/log.mjs`,
+  `assets/css/style.css`):
+  - Syncs active editor text on Part switch, Finish test, and timer expiry (`openMarkedResult`).
+  - Displays the overall Practice band, 4-criterion breakdown, General comment,
+    per-task feedback, and a **Try again** button for transient upstream errors
+    (without misleading config links on empty submissions).
+  - Caches scored Writing results per submission and guards async scoring with
+    a request sequence token (`writingScoreSeq`) to prevent stale overwrites or
+    duplicate paid API calls when navigating back.
+  - Updates the existing attempt & Exercise Log entry's band in-place when AI
+    scoring finishes (no duplicate finish rows).
+- Hardened `functions/lib/ai.mjs` response parsing & input sanitization:
+  - Prevents duplicate `comment` rendering across `generalComment` and `comments`,
+    accepts `"Band X.X"` strings and `overall_comment`/`feedback` aliases,
+    derives weighted `(Task1 + 2*Task2) / 3` bands from `tasks` when top-level
+    `band` is omitted, and filters non-object items from `payload.tasks`.
+
 - Removed `#set/<book>/<test>` overview pages; Back on `#prep` now returns
   directly to `#board`.
 - Moved the 3 main-board entrances (`Resource library`, `AI Scoring Config`,

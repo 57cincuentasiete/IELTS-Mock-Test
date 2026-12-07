@@ -6,6 +6,8 @@ import { handleAiRequest, maskApiKey, PRACTICE_DISCLAIMER } from "../functions/l
 import { createMemoryAiStore } from "../functions/lib/ai-store.mjs";
 import { renderAiConfigEntranceHtml, renderAiConfigHtml } from "../assets/js/ai-config.mjs";
 import { renderResultHtml } from "../assets/js/result.mjs";
+import { loadAttempts as loadFinishAttempts, rememberFinish } from "../assets/js/attempts.mjs";
+import { buildAttempt, loadAttempts as loadLogAttempts, saveAttempt, updateAttemptBand } from "../assets/js/log.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -128,6 +130,190 @@ assert.equal(body.band, 6.5);
 assert.deepEqual(body.comments, ["Clear overview of main trends.", "Minor article errors."]);
 assert.equal(body.disclaimer, PRACTICE_DISCLAIMER);
 
+// 5b. Full two-task Writing submission sends questions, imageAlt, word counts, and official IELTS prompt
+let capturedMessages = null;
+res = await handleAiRequest(
+  req("POST", "/api/writing/score", {
+    paperTitle: "Cambridge IELTS 21 — Test 3",
+    tasks: [
+      {
+        index: 1,
+        minWords: 150,
+        prompt: ["The bar chart shows visits to a library.", "Summarise the information."],
+        imageAlt: "Bar chart of Monday to Sunday library visits",
+        text: "The bar chart compares daily visits across one week with a clear peak on Saturday.",
+      },
+      {
+        index: 2,
+        minWords: 250,
+        prompt: ["Some people think public libraries are less important now. To what extent do you agree?"],
+        text: "",
+      },
+    ],
+  }),
+  aiStore,
+  {},
+  async (_url, init) => {
+    capturedMessages = JSON.parse(init.body).messages;
+    return new Response(
+      JSON.stringify({
+        choices: [
+          {
+            message: {
+              content: [
+                {
+                  type: "text",
+                  text: "```json\n" + JSON.stringify({
+                    band: 7.2,
+                    criteria: {
+                      taskAchievement: 7.0,
+                      coherenceAndCohesion: 7.5,
+                      lexicalResource: 6.8,
+                      grammaticalRangeAndAccuracy: 7.0,
+                    },
+                    tasks: [{ index: 1, band: 7.0, comment: "Accurate summary of the peak day." }],
+                    generalComment: "Your Task 1 response presents a clear overview. Note that Task 2 was not submitted.",
+                    comments: ["Develop key comparisons with specific figures."],
+                  }) + "\n```",
+                },
+              ],
+            },
+          },
+        ],
+      }),
+      { status: 200 }
+    );
+  }
+);
+assert.equal(res.status, 200);
+assert.ok(capturedMessages && capturedMessages.length === 2);
+assert.match(capturedMessages[0].content, /official IELTS Academic Writing Band Descriptors/i);
+assert.match(capturedMessages[0].content, /Task 2 carries twice the weight of Task 1/i);
+assert.match(capturedMessages[1].content, /Cambridge IELTS 21 — Test 3/);
+assert.match(capturedMessages[1].content, /Bar chart of Monday to Sunday library visits/);
+assert.match(capturedMessages[1].content, /candidate word count: 15 words/);
+assert.match(capturedMessages[1].content, /\(No answer submitted\)/);
+body = await res.json();
+assert.equal(body.band, 7);
+assert.deepEqual(body.criteria, {
+  taskAchievement: 7,
+  coherenceAndCohesion: 7.5,
+  lexicalResource: 7,
+  grammaticalRangeAndAccuracy: 7,
+});
+assert.equal(body.tasks.length, 1);
+assert.equal(body.tasks[0].index, 1);
+assert.equal(body.tasks[0].band, 7);
+assert.match(body.generalComment, /Task 2 was not submitted/);
+
+// 5c. Empty submission returns 400 NO_SUBMISSION
+res = await handleAiRequest(
+  req("POST", "/api/writing/score", {
+    tasks: [
+      { index: 1, prompt: "Task 1", text: "   " },
+      { index: 2, prompt: "Task 2", text: "" },
+    ],
+  }),
+  aiStore
+);
+assert.equal(res.status, 400);
+body = await res.json();
+assert.equal(body.code, "NO_SUBMISSION");
+
+// 5d. Network error returns 502 UPSTREAM_ERROR
+res = await handleAiRequest(
+  req("POST", "/api/writing/score", {
+    tasks: [{ index: 1, prompt: "Task 1", text: "Some essay answer." }],
+  }),
+  aiStore,
+  {},
+  async () => {
+    throw new Error("socket hang up");
+  }
+);
+assert.equal(res.status, 502);
+body = await res.json();
+assert.equal(body.code, "UPSTREAM_ERROR");
+
+// 5e. Single `comment` does not duplicate into both generalComment and comments
+res = await handleAiRequest(
+  req("POST", "/api/writing/score", {
+    tasks: [{ index: 1, prompt: "Task 1", text: "The chart shows clear growth." }],
+  }),
+  aiStore,
+  {},
+  async () =>
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({ band: "Band 6.5", comment: "Clear overview and solid structure." }) } }],
+      }),
+      { status: 200 }
+    )
+);
+assert.equal(res.status, 200);
+body = await res.json();
+assert.equal(body.band, 6.5);
+assert.equal(body.generalComment, "Clear overview and solid structure.");
+assert.deepEqual(body.comments, []);
+
+// 5f. Missing top-level band derives weighted (Task1 + 2*Task2)/3 from tasks & accepts overall_comment
+let filteredPrompt = "";
+res = await handleAiRequest(
+  req("POST", "/api/writing/score", {
+    tasks: [
+      null,
+      { index: 1, prompt: "Task 1", text: "Chart summary." },
+      { index: 2, prompt: "Task 2", text: "Full essay response." },
+    ],
+  }),
+  aiStore,
+  {},
+  async (_url, init) => {
+    filteredPrompt = JSON.parse(init.body).messages[1].content;
+    return new Response(
+      JSON.stringify({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                tasks: [
+                  { task: "Task 1", band: 6.0, comment: "Adequate summary." },
+                  { task: "Task 2", band: 7.5, comment: "Well-argued essay." },
+                ],
+                overall_comment: "Strong Task 2 lifts the overall writing band.",
+              }),
+            },
+          },
+        ],
+      }),
+      { status: 200 }
+    );
+  }
+);
+assert.equal(res.status, 200);
+assert.equal((filteredPrompt.match(/=== Writing Task 1/g) || []).length, 1, "Null task entry must not emit a duplicate Task 1 block");
+body = await res.json();
+assert.equal(body.band, 7);
+assert.equal(body.generalComment, "Strong Task 2 lifts the overall writing band.");
+assert.equal(body.tasks.length, 2);
+
+// 5g. Non-object JSON response returns 502 PARSE_ERROR
+res = await handleAiRequest(
+  req("POST", "/api/writing/score", {
+    tasks: [{ index: 1, prompt: "Task 1", text: "Some essay answer." }],
+  }),
+  aiStore,
+  {},
+  async () =>
+    new Response(
+      JSON.stringify({ choices: [{ message: { content: "[6.5]" } }] }),
+      { status: 200 }
+    )
+);
+assert.equal(res.status, 502);
+body = await res.json();
+assert.equal(body.code, "PARSE_ERROR");
+
 // 6. Clear API key
 res = await handleAiRequest(
   req("PUT", "/api/ai/config", { clearApiKey: true, baseUrl: "", retryPolicy: "default", models: [] }),
@@ -137,7 +323,7 @@ assert.equal(res.status, 200);
 body = await res.json();
 assert.equal(body.hasApiKey, false);
 
-// 7. UI render checks (zero inline styles, entrance, panel, Writing result disclaimer)
+// 7. UI render checks (zero inline styles, entrance, panel, Writing result criteria + general comment + disclaimer)
 const aiConfigJs = fs.readFileSync(path.join(ROOT, "assets", "js", "ai-config.mjs"), "utf8");
 assert.ok(!/style="/.test(aiConfigJs), "ai-config.mjs must be free of inline styles");
 
@@ -170,6 +356,17 @@ const writingResult = renderResultHtml({
   result: {
     marked: true,
     band: 6.5,
+    criteria: {
+      taskAchievement: 6.5,
+      coherenceAndCohesion: 7.0,
+      lexicalResource: 6.0,
+      grammaticalRangeAndAccuracy: 6.5,
+    },
+    tasks: [
+      { index: 1, band: 6.5, comment: "Good overview of trends." },
+      { index: 2, band: 6.5, comment: "Clear position throughout." },
+    ],
+    generalComment: "Overall a solid Band 6.5 performance with clear organization and room to expand vocabulary range.",
     comments: ["Clear overview."],
     disclaimer: PRACTICE_DISCLAIMER,
   },
@@ -178,8 +375,53 @@ const writingResult = renderResultHtml({
 });
 assert.match(writingResult, /Practice band/);
 assert.match(writingResult, /6\.5/);
+assert.match(writingResult, /Task Achievement \/ Response/);
+assert.match(writingResult, /Coherence &amp; Cohesion/);
+assert.match(writingResult, /Lexical Resource/);
+assert.match(writingResult, /Grammatical Range &amp; Accuracy/);
+assert.match(writingResult, /General comment/);
+assert.match(writingResult, /Overall a solid Band 6\.5 performance/);
+assert.match(writingResult, /Task 1/);
+assert.match(writingResult, /Task 2/);
 assert.match(writingResult, /Clear overview\./);
 assert.match(writingResult, /This is practice feedback, not an official IELTS mark\./);
 assert.ok(!/style="/.test(writingResult), "Writing result must be free of inline styles");
+
+const retryResult = renderResultHtml({
+  moduleKey: "writing",
+  moduleTitle: "Writing",
+  paperTitle: "Cambridge IELTS 21 — Test 3",
+  result: null,
+  unavailableMessage: "Provider returned HTTP 502.",
+  showConfigLink: false,
+  canRetry: true,
+  backHash: "",
+  boardHash: "#board/catalogue",
+});
+assert.match(retryResult, /data-action="retry-writing-score"/);
+assert.ok(!/href="#settings"/.test(retryResult), "Non-config error should not force AI Scoring Config button");
+
+// 8. Attempt & Exercise Log band updates without duplicates
+const memMap = new Map();
+const memStorage = {
+  getItem: (k) => (memMap.has(k) ? memMap.get(k) : null),
+  setItem: (k, v) => memMap.set(k, String(v)),
+};
+const finishedAt = "2026-12-06T12:00:00.000Z";
+rememberFinish(memStorage, { bookNumber: 21, setNumber: 3, moduleKey: "writing", finishedAt, band: null });
+rememberFinish(memStorage, { bookNumber: 21, setNumber: 3, moduleKey: "writing", finishedAt, band: 7.0 });
+const savedFinishes = loadFinishAttempts(memStorage);
+assert.equal(savedFinishes.length, 1, "Updating band for same finish must not create duplicate attempt");
+assert.equal(savedFinishes[0].band, 7);
+
+const logRecord = buildAttempt(
+  { bookNumber: 21, setNumber: 3, moduleKey: "writing", remainingSeconds: 1800 },
+  finishedAt
+);
+saveAttempt(logRecord, memStorage);
+updateAttemptBand(logRecord.id, 7.0, memStorage);
+const savedLogs = loadLogAttempts(memStorage);
+assert.equal(savedLogs.length, 1);
+assert.equal(savedLogs[0].band, 7);
 
 console.log("PASS  AI config panel & server-side Writing scorer tests");
