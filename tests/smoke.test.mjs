@@ -794,7 +794,15 @@ const mockFetch = async (url) => {
     return new Response(JSON.stringify({ body: { answerKey: { 1: "lamp" } } }), { status: 200 });
   }
   if (u.startsWith("./api/recordings?")) {
-    return new Response(JSON.stringify({ recordings: [{ id: "22222222-2222-4222-8222-222222222222" }] }), { status: 200 });
+    return new Response(
+      JSON.stringify({
+        recordings: [
+          { id: "44444444-4444-4444-8444-444444444444", title: "Part 2 Audio" },
+          { id: "22222222-2222-4222-8222-222222222222", title: "Part 1 Audio" },
+        ],
+      }),
+      { status: 200 }
+    );
   }
   return new Response("Not found", { status: 404 });
 };
@@ -802,6 +810,8 @@ const mergedListening = await loadStoredModuleContent("c4-t1", "listening", mock
 assert.equal(mergedListening.module, "listening");
 assert.equal(mergedListening.answerKey[1], "lamp");
 assert.equal(mergedListening.audio, "./api/recordings/22222222-2222-4222-8222-222222222222");
+assert.equal(mergedListening.audioTracks.length, 2);
+assert.equal(mergedListening.audioTracks[1].url, "./api/recordings/44444444-4444-4444-8444-444444444444");
 const missingStored = await loadStoredModuleContent("c4-t1", "reading", async () => new Response("Unavailable", { status: 503 }));
 assert.equal(missingStored, null);
 

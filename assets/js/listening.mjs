@@ -342,13 +342,39 @@ export function renderListeningRoomHtml({ exam, part, parts, candidateName, back
 }
 
 let audioEl = null;
+let activeExam = null;
 let seeking = false;
+
+function getAudioTracks(exam) {
+  if (!exam || !exam.content) return [];
+  if (Array.isArray(exam.content.audioTracks) && exam.content.audioTracks.length) {
+    return exam.content.audioTracks.filter((t) => t && t.url);
+  }
+  if (exam.content.audio) {
+    return [{ url: String(exam.content.audio), title: "" }];
+  }
+  return [];
+}
+
+function trackLabel(exam, tracks) {
+  if (tracks.length <= 1) return "";
+  const idx = Math.max(0, Math.min(exam.audioTrackIndex || 0, tracks.length - 1));
+  return ` (Part ${idx + 1} of ${tracks.length})`;
+}
 
 function paintAudio() {
   if (!audioEl || !audioEl.getAttribute("src")) return;
   const note = document.getElementById("listening-audio-note");
   const playBtn = document.getElementById("listening-play");
-  if (note) note.textContent = audioEl.paused ? "Audio is paused" : "Audio is playing";
+  const tracks = getAudioTracks(activeExam);
+  const suffix = activeExam ? trackLabel(activeExam, tracks) : "";
+  if (note) {
+    if (audioEl.ended && (!activeExam || (activeExam.audioTrackIndex || 0) >= tracks.length - 1)) {
+      note.textContent = "End of recording";
+    } else {
+      note.textContent = (audioEl.paused ? "Audio is paused" : "Audio is playing") + suffix;
+    }
+  }
   if (playBtn) playBtn.setAttribute("aria-label", audioEl.paused ? "Play audio" : "Pause audio");
 }
 
@@ -356,12 +382,23 @@ function ensureAudio(src) {
   if (!audioEl) {
     audioEl = document.createElement("audio");
     audioEl.id = "listening-audio";
-    audioEl.preload = "metadata";
+    audioEl.preload = "auto";
     document.body.appendChild(audioEl);
     audioEl.addEventListener("timeupdate", paintAudio);
     audioEl.addEventListener("play", paintAudio);
     audioEl.addEventListener("pause", paintAudio);
     audioEl.addEventListener("ended", () => {
+      const tracks = getAudioTracks(activeExam);
+      const nextIndex = (activeExam ? activeExam.audioTrackIndex || 0 : 0) + 1;
+      if (activeExam && nextIndex < tracks.length) {
+        activeExam.audioTrackIndex = nextIndex;
+        audioEl.src = tracks[nextIndex].url;
+        audioEl.play().catch(() => {
+          paintAudio();
+        });
+        paintAudio();
+        return;
+      }
       const note = document.getElementById("listening-audio-note");
       if (note) note.textContent = "End of recording";
       paintAudio();
@@ -377,6 +414,11 @@ function ensureAudio(src) {
   return audioEl;
 }
 
+export function armListeningAutoplay() {
+  if (typeof document === "undefined") return;
+  ensureAudio("");
+}
+
 export function captureListeningPlayback(exam) {
   if (!audioEl || !exam) return;
   exam.audioTime = audioEl.currentTime || 0;
@@ -385,6 +427,7 @@ export function captureListeningPlayback(exam) {
 }
 
 export function closeListeningUi() {
+  activeExam = null;
   if (!audioEl) return;
   audioEl.pause();
   audioEl.remove();
@@ -397,7 +440,12 @@ export function bindListeningPlayer(exam) {
   if (!playBtn || playBtn.dataset.bound === "1") return;
   playBtn.dataset.bound = "1";
 
-  const src = exam.content && exam.content.audio ? String(exam.content.audio) : "";
+  activeExam = exam;
+  const tracks = getAudioTracks(exam);
+  if (!Number.isInteger(exam.audioTrackIndex) || exam.audioTrackIndex < 0 || exam.audioTrackIndex >= tracks.length) {
+    exam.audioTrackIndex = 0;
+  }
+  const src = tracks.length ? tracks[exam.audioTrackIndex].url : "";
   const audio = ensureAudio(src);
   audio.volume = exam.audioVolume ?? 0.8;
   const seek = document.getElementById("listening-seek");
@@ -430,6 +478,13 @@ export function bindListeningPlayer(exam) {
     volume.addEventListener("input", () => {
       audio.volume = Number(volume.value) / 100;
       exam.audioVolume = audio.volume;
+    });
+  }
+
+  if (src && !exam.audioAutoplayAttempted) {
+    exam.audioAutoplayAttempted = true;
+    audio.play().catch(() => {
+      paintAudio();
     });
   }
 

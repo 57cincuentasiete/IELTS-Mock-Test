@@ -154,6 +154,11 @@ function extractStoredAnswerKey(body) {
   return Object.keys(key).length > 0 ? key : null;
 }
 
+function recordingPartOrder(title) {
+  const match = String(title || "").match(/\b(?:part|section)\s*(\d+)\b/i);
+  return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
+}
+
 export async function loadStoredModuleContent(setId, moduleKey, fetchFn = fetch) {
   if (!setId || !moduleKey) return null;
   const qParams = new URLSearchParams({ setId, module: moduleKey, full: "1" });
@@ -192,10 +197,24 @@ export async function loadStoredModuleContent(setId, moduleKey, fetchFn = fetch)
       const res = await fetchFn(`./api/recordings?${rParams.toString()}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        const first = Array.isArray(data && data.recordings) ? data.recordings[0] : null;
-        if (first && first.id && !(content && content.audio)) {
-          const audioUrl = `./api/recordings/${encodeURIComponent(first.id)}`;
-          content = content ? { ...content, audio: audioUrl } : { module: "listening", parts: [], audio: audioUrl };
+        const rawList = Array.isArray(data && data.recordings) ? data.recordings : [];
+        const sorted = rawList
+          .filter((item) => item && item.id)
+          .slice()
+          .sort((a, b) => {
+            const diff = recordingPartOrder(a.title) - recordingPartOrder(b.title);
+            if (diff !== 0) return diff;
+            return String(a.title || "").localeCompare(String(b.title || ""), undefined, { numeric: true });
+          });
+        if (sorted.length && !(content && content.audio)) {
+          const audioTracks = sorted.map((item) => ({
+            url: `./api/recordings/${encodeURIComponent(item.id)}`,
+            title: String(item.title || ""),
+          }));
+          const audioUrl = audioTracks[0].url;
+          content = content
+            ? { ...content, audio: audioUrl, audioTracks }
+            : { module: "listening", parts: [], audio: audioUrl, audioTracks };
         }
       }
     } catch {

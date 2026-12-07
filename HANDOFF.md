@@ -2,6 +2,16 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Autoplay Listening recordings sequentially on Start)
+
+- Sorted stored Listening recordings by Part order (`Part 1` → `Part 4`) in
+  `data/catalog.mjs` (`loadStoredModuleContent`), attaching `audioTracks`
+  alongside `audio`.
+- Updated `assets/js/prep.mjs` (`#prep-begin` click) to stop any test sound and
+  call `armListeningAutoplay()`, and updated `assets/js/listening.mjs`
+  (`bindListeningPlayer`) to start playback automatically upon entering the
+  Listening room and auto-advance sequentially through all part recordings.
+
 ## 2026-12-06 — Antigravity (Default board sequence to Descending)
 
 - Changed `readStoredSequence()` in `assets/js/app.mjs` to default to `"desc"`

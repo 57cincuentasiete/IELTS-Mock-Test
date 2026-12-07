@@ -1,4 +1,5 @@
 // Test preparation screen shown before each module.
+import { armListeningAutoplay } from "./listening.mjs";
 
 function esc(value) {
   return String(value)
@@ -249,7 +250,12 @@ export function bindPrep() {
         return;
       }
       if (gate) gate.hidden = true;
-      window.location.hash = begin.dataset.start || "#board";
+      const target = begin.dataset.start || "#board";
+      if (target.endsWith("/listening")) {
+        stopCheckAudio();
+        armListeningAutoplay();
+      }
+      window.location.hash = target;
     });
   }
 }
