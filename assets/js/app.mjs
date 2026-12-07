@@ -80,9 +80,9 @@ const SEQUENCE_STORAGE_KEY = "ielts-board-sequence";
 
 function readStoredSequence() {
   try {
-    return sessionStorage.getItem(SEQUENCE_STORAGE_KEY) === "desc" ? "desc" : "asc";
+    return sessionStorage.getItem(SEQUENCE_STORAGE_KEY) === "asc" ? "asc" : "desc";
   } catch {
-    return "asc";
+    return "desc";
   }
 }
 

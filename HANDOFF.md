@@ -2,6 +2,11 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Default board sequence to Descending)
+
+- Changed `readStoredSequence()` in `assets/js/app.mjs` to default to `"desc"`
+  (Cambridge 21 → 4) unless `"asc"` is explicitly stored in `sessionStorage`.
+
 ## 2026-12-06 — Antigravity (Multi-select MCQ checkbox layout with max limit)
 
 - Combined multi-select groups (`Choose TWO/THREE/FOUR letters`, e.g. Questions
