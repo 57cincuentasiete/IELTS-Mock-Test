@@ -3019,9 +3019,16 @@ a.parallel-mode-tab:hover {
 }
 
 .exercise-log-entry-go {
+  flex: 0 0 auto;
+  background: var(--btn-primary);
+  color: #ffffff;
+  padding: 8px 16px;
   font-size: 14px;
   font-weight: 700;
-  color: var(--btn-primary);
+}
+
+.exercise-log-entry:hover .exercise-log-entry-go {
+  background: var(--btn-primary-hover);
 }
 
 .log-empty {
