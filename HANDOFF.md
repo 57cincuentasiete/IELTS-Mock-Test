@@ -2,6 +2,13 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Spoken headphone-check recording, no volume slider)
+
+- Replaced the 440 Hz Listening headphone-check test tone with a spoken audio
+  recording (`assets/audio/headphone-check.wav`: `"The price of the shirt is
+  nine pounds and fifteen pence."`) with `speechSynthesis` fallback, and removed
+  the volume slider from `assets/js/prep.mjs`.
+
 ## 2026-12-06 — Antigravity (Early-exit confirmation during active exam)
 
 - Added exam-in-progress exit guards (`assets/js/app.mjs`) while

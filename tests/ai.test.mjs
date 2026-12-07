@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { handleAiRequest, maskApiKey, PRACTICE_DISCLAIMER } from "../functions/lib/ai.mjs";
 import { createMemoryAiStore } from "../functions/lib/ai-store.mjs";
 import { renderAiConfigEntranceHtml, renderAiConfigHtml } from "../assets/js/ai-config.mjs";
+import { renderPrepHtml } from "../assets/js/prep.mjs";
 import { renderResultHtml } from "../assets/js/result.mjs";
 import { forgetFinish, loadAttempts as loadFinishAttempts, mostRecentAttempt, rememberFinish } from "../assets/js/attempts.mjs";
 import {
@@ -847,6 +848,28 @@ assert.match(savedMaskHtml, /id="ai-test-result"/);
   assert.match(appSource, /formatTimer\([^)]+\)\.precise/);
   assert.match(appSource, /history\.pushState/);
   assert.ok(!/style="/.test(appSource));
+}
+
+// 17) Listening Headphone check uses spoken recording and has no volume slider.
+{
+  const wavStat = fs.statSync(path.join(ROOT, "assets", "audio", "headphone-check.wav"));
+  assert.ok(wavStat.size > 10000, "headphone-check.wav must be a valid non-empty audio file");
+  const prepSource = fs.readFileSync(path.join(ROOT, "assets", "js", "prep.mjs"), "utf8");
+  assert.match(prepSource, /\.\/assets\/audio\/headphone-check\.wav/);
+  assert.match(prepSource, /The price of the shirt is nine pounds and fifteen pence\./);
+  assert.ok(!/style="/.test(prepSource));
+
+  const listenPrepHtml = renderPrepHtml({
+    set: { fullTitle: "Cambridge IELTS 16 — Test 1" },
+    mod: { title: "Listening", shortTime: "30 min", parts: [{ label: "Part 1", instruction: "Listen", range: [1, 10] }] },
+    moduleKey: "listening",
+    startHash: "#exam/16/1/listening",
+    backHash: "#board/catalogue",
+  });
+  assert.match(listenPrepHtml, /Headphone check/);
+  assert.match(listenPrepHtml, /id="prep-tone-btn"/);
+  assert.doesNotMatch(listenPrepHtml, /prep-volume/);
+  assert.doesNotMatch(listenPrepHtml, /type="range"/);
 }
 
 console.log("PASS  AI config panel & server-side Writing scorer tests");

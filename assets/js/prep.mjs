@@ -32,25 +32,27 @@ const MODULE_NOTES = {
   ],
 };
 
-let toneTimer = null;
-let toneOsc = null;
-let toneContext = null;
+let checkAudio = null;
 let micTimer = null;
 let micStream = null;
 let micContext = null;
 
-function stopTone() {
-  if (toneTimer) {
-    clearTimeout(toneTimer);
-    toneTimer = null;
-  }
-  if (toneOsc) {
+function stopCheckAudio() {
+  if (checkAudio) {
     try {
-      toneOsc.stop();
+      checkAudio.pause();
+      checkAudio.currentTime = 0;
     } catch {
-      /* already stopped */
+      /* ignore audio cleanup errors */
     }
-    toneOsc = null;
+    checkAudio = null;
+  }
+  if (typeof window !== "undefined" && window.speechSynthesis) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      /* ignore speechSynthesis cleanup errors */
+    }
   }
 }
 
@@ -70,7 +72,7 @@ function stopMic() {
 }
 
 export function closePrepUi() {
-  stopTone();
+  stopCheckAudio();
   stopMic();
 }
 
@@ -89,14 +91,10 @@ export function renderPrepHtml({ set, mod, moduleKey, startHash, backHash }) {
     moduleKey === "listening"
       ? `<section class="prep-panel" aria-label="Headphone check">
           <h2>Headphone check</h2>
-          <p>Play the test tone and set a comfortable volume before the recording starts.</p>
+          <p>Play the test sound and check that you can hear it clearly before the recording starts.</p>
           <div class="prep-check-row">
-            <button type="button" id="prep-tone-btn" class="btn btn-outline">Play test tone</button>
-            <label class="prep-volume">
-              <span>Volume</span>
-              <input type="range" id="prep-volume" min="0" max="100" value="70" aria-label="Test tone volume">
-            </label>
-            <span id="prep-tone-status" class="prep-status">Tone not played yet</span>
+            <button type="button" id="prep-tone-btn" class="btn btn-outline">Play test sound</button>
+            <span id="prep-tone-status" class="prep-status">Test sound not played yet</span>
           </div>
         </section>`
       : moduleKey === "speaking"
@@ -158,30 +156,43 @@ export function bindPrep() {
   if (toneBtn) {
     toneBtn.addEventListener("click", async () => {
       const status = document.getElementById("prep-tone-status");
-      const volumeInput = document.getElementById("prep-volume");
-      const volume = volumeInput ? Number(volumeInput.value) / 100 : 0.7;
-      stopTone();
-      toneContext = toneContext || new AudioContext();
-      if (toneContext.state === "suspended") await toneContext.resume();
-      const osc = toneContext.createOscillator();
-      const gain = toneContext.createGain();
-      osc.type = "sine";
-      osc.frequency.value = 440;
-      gain.gain.value = Math.max(0, Math.min(1, volume));
-      osc.connect(gain);
-      gain.connect(toneContext.destination);
-      toneOsc = osc;
-      osc.start();
-      if (status) status.textContent = "Playing test tone…";
-      toneTimer = setTimeout(() => {
-        try {
-          osc.stop();
-        } catch {
-          /* already stopped */
+      const phrase = "The price of the shirt is nine pounds and fifteen pence.";
+      stopCheckAudio();
+      const fallbackToSpeech = () => {
+        if (typeof window !== "undefined" && window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
+          const utter = new SpeechSynthesisUtterance(phrase);
+          utter.lang = "en-GB";
+          utter.rate = 0.95;
+          utter.onend = () => {
+            if (status) status.textContent = "Test sound finished. Start when you are ready.";
+          };
+          utter.onerror = () => {
+            if (status) status.textContent = "Could not play the test sound. Check your browser audio settings.";
+          };
+          if (status) status.textContent = "Playing test sound…";
+          window.speechSynthesis.speak(utter);
+          return;
         }
-        toneTimer = null;
-        if (status) status.textContent = "Tone finished. Set the volume, then start when you are ready.";
-      }, 1200);
+        if (status) status.textContent = "Could not play the test sound. Check your browser audio settings.";
+      };
+
+      try {
+        const audio = new Audio("./assets/audio/headphone-check.wav");
+        checkAudio = audio;
+        if (status) status.textContent = "Playing test sound…";
+        audio.onended = () => {
+          if (checkAudio === audio) checkAudio = null;
+          if (status) status.textContent = "Test sound finished. Start when you are ready.";
+        };
+        audio.onerror = () => {
+          if (checkAudio === audio) checkAudio = null;
+          fallbackToSpeech();
+        };
+        await audio.play();
+      } catch {
+        checkAudio = null;
+        fallbackToSpeech();
+      }
     });
   }
 
