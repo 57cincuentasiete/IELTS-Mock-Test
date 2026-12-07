@@ -1,5 +1,5 @@
 // Test preparation screen shown before each module.
-import { armListeningAutoplay } from "./listening.mjs?v=20261207c";
+import { armListeningAutoplay } from "./listening.mjs?v=20261207d";
 
 function esc(value) {
   return String(value)

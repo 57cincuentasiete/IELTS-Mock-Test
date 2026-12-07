@@ -6,14 +6,14 @@ import {
   getTestSet,
   loadModuleContent,
   loadStoredModuleContent,
-} from "../../data/catalog.mjs?v=20261207c";
+} from "../../data/catalog.mjs?v=20261207d";
 import {
   renderReadingWorkspaceHtml,
   renderReadingQuestionsHtml,
   renderReadingRoomHtml,
   bindReadingInteractions,
   closeReadingUi,
-} from "./reading.mjs?v=20261207c";
+} from "./reading.mjs?v=20261207d";
 import {
   renderListeningWorkspaceHtml,
   renderListeningRoomHtml,
@@ -21,10 +21,10 @@ import {
   bindListeningPlayer,
   captureListeningPlayback,
   closeListeningUi,
-} from "./listening.mjs?v=20261207c";
-import { renderWritingWorkspaceHtml, renderWritingRoomHtml, bindWritingEditor } from "./writing.mjs?v=20261207c";
-import { renderSpeakingWorkspaceHtml, renderSpeakingRoomHtml, bindSpeakingRoom, closeSpeakingUi } from "./speaking.mjs?v=20261207c";
-import { renderPrepHtml, bindPrep, closePrepUi } from "./prep.mjs?v=20261207c";
+} from "./listening.mjs?v=20261207d";
+import { renderWritingWorkspaceHtml, renderWritingRoomHtml, bindWritingEditor } from "./writing.mjs?v=20261207d";
+import { renderSpeakingWorkspaceHtml, renderSpeakingRoomHtml, bindSpeakingRoom, closeSpeakingUi } from "./speaking.mjs?v=20261207d";
+import { renderPrepHtml, bindPrep, closePrepUi } from "./prep.mjs?v=20261207d";
 import {
   renderLibraryEntranceHtml,
   renderLibraryHtml,
@@ -32,9 +32,9 @@ import {
   uploadLibraryDocument,
   uploadLibraryRecording,
   deleteLibraryItem,
-} from "./library.mjs?v=20261207c";
-import { bindSplit } from "./split.mjs?v=20261207c";
-import { attemptSummaryParts, forgetFinish, latestAttempt, loadAttempts, mostRecentAttempt, rememberFinish } from "./attempts.mjs?v=20261207c";
+} from "./library.mjs?v=20261207d";
+import { bindSplit } from "./split.mjs?v=20261207d";
+import { attemptSummaryParts, forgetFinish, latestAttempt, loadAttempts, mostRecentAttempt, rememberFinish } from "./attempts.mjs?v=20261207d";
 import {
   loadAttempts as loadLogAttempts,
   saveAttempt,
@@ -44,9 +44,9 @@ import {
   renderExerciseLogHtml,
   renderExerciseLogDetailHtml,
   renderExerciseLogEntryHtml,
-} from "./log.mjs?v=20261207c";
-import { collectAnswerKey, scorePaper } from "./score.mjs?v=20261207c";
-import { renderResultHtml } from "./result.mjs?v=20261207c";
+} from "./log.mjs?v=20261207d";
+import { collectAnswerKey, scorePaper } from "./score.mjs?v=20261207d";
+import { renderResultHtml } from "./result.mjs?v=20261207d";
 import {
   renderAiConfigEntranceHtml,
   renderAiConfigHtml,
@@ -56,7 +56,7 @@ import {
   fetchProviderModels,
   testAiConnection,
   scoreWritingComposition,
-} from "./ai-config.mjs?v=20261207c";
+} from "./ai-config.mjs?v=20261207d";
 
 function resolveSet(bookNumber, setNumber) {
   return getTestSet(bookNumber, setNumber);

@@ -3080,10 +3080,89 @@ body.in-exam #site-footer {
 }
 
 .gel-sheet-table .gel-gap-inline .answer-input,
-.gel-flowchart .gel-gap-inline .answer-input {
+.gel-flowchart .gel-gap-inline .answer-input,
+.gel-notes-card .gel-gap-inline .answer-input {
   width: 145px;
   height: 28px;
   margin: 2px 4px;
+  vertical-align: baseline;
+}
+
+.gel-notes-card {
+  max-width: 820px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #1f2428;
+}
+
+.gel-notes-card.gel-notes-boxed {
+  border: 1px solid #4a5560;
+  background: #ffffff;
+  padding: 20px 26px 22px;
+}
+
+.gel-notes-title {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+  text-align: center;
+}
+
+.gel-notes-title-left {
+  text-align: left;
+}
+
+.gel-notes-subhead {
+  margin: 16px 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.gel-notes-card > .gel-notes-subhead:first-of-type {
+  margin-top: 4px;
+}
+
+.gel-notes-p {
+  margin: 0 0 10px;
+}
+
+.gel-notes-p:last-child {
+  margin-bottom: 0;
+}
+
+.gel-notes-list {
+  margin: 0 0 12px;
+  padding-left: 22px;
+  list-style: disc;
+}
+
+.gel-notes-list:last-child {
+  margin-bottom: 0;
+}
+
+.gel-notes-list > li {
+  margin: 6px 0;
+}
+
+.gel-notes-sublist {
+  margin: 6px 0 4px;
+  padding-left: 18px;
+  list-style: none;
+}
+
+.gel-notes-sublist > li {
+  position: relative;
+  margin: 4px 0;
+  padding-left: 14px;
+}
+
+.gel-notes-sublist > li::before {
+  content: "\2013";
+  position: absolute;
+  left: 0;
+  color: #4a5560;
 }
 
 .gel-flowchart {

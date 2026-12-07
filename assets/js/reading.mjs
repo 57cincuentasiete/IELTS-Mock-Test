@@ -187,6 +187,19 @@ function multiCardHtml(exam, partIndex, questions, meta) {
   </article>`;
 }
 
+function renderReadingInlineText(exam, raw) {
+  const escaped = esc(raw || "");
+  return escaped
+    .replace(/\[\[(\d+)\]\]/g, (_, numStr) => {
+      const n = Number(numStr);
+      const value = exam.answers[n] === undefined ? "" : String(exam.answers[n]);
+      const current = n === exam.currentQuestion ? " current" : "";
+      const input = `<input type="text" class="answer-input" autocomplete="off" data-q-input="${n}" placeholder="${n}" value="${esc(value)}" aria-label="Answer for question ${n}">`;
+      return `<span id="q-slot-${n}" class="gel-q-gap gel-gap-inline${current}" data-q="${n}" data-qnum="${n}">${input}</span>`;
+    })
+    .replace(/\n/g, "<br>");
+}
+
 function renderReadingCellText(exam, raw) {
   const escaped = esc(raw || "");
   const withBlanks = escaped.replace(/\[\[(\d+)\]\]/g, (_, numStr) => {
@@ -200,6 +213,38 @@ function renderReadingCellText(exam, raw) {
     .split(/\n{2,}/)
     .map((para) => `<p class="gel-cell-p">${para.replace(/\n/g, "<br>")}</p>`)
     .join("");
+}
+
+function readingNotesHtml(exam, group) {
+  const notes = group.notes || {};
+  const titleCls = notes.titleAlign === "left" ? "gel-notes-title gel-notes-title-left" : "gel-notes-title";
+  const title = notes.title ? `<h3 class="${titleCls}">${esc(notes.title)}</h3>` : "";
+  const body = (notes.blocks || [])
+    .map((blk) => {
+      if (!blk) return "";
+      if (blk.heading) return `<h4 class="gel-notes-subhead">${esc(blk.heading)}</h4>`;
+      if (blk.text) return `<p class="gel-notes-p">${renderReadingInlineText(exam, blk.text)}</p>`;
+      if (Array.isArray(blk.bullets)) {
+        const items = blk.bullets
+          .map((item) => {
+            if (item && typeof item === "object") {
+              const sub = Array.isArray(item.subbullets)
+                ? `<ul class="gel-notes-sublist">${item.subbullets
+                    .map((s) => `<li>${renderReadingInlineText(exam, s)}</li>`)
+                    .join("")}</ul>`
+                : "";
+              return `<li>${renderReadingInlineText(exam, item.text || "")}${sub}</li>`;
+            }
+            return `<li>${renderReadingInlineText(exam, item)}</li>`;
+          })
+          .join("");
+        return `<ul class="gel-notes-list">${items}</ul>`;
+      }
+      return "";
+    })
+    .join("");
+  const cardCls = notes.boxed ? "gel-notes-card gel-notes-boxed" : "gel-notes-card";
+  return `<div class="${cardCls}">${title}${body}</div>`;
 }
 
 function readingTableHtml(exam, group) {
@@ -273,6 +318,15 @@ export function renderReadingQuestionsHtml(exam, part) {
         ${group.instruction ? `<p class="q-group-instruction">${formatInstruction(group.instruction)}</p>` : ""}
         ${groupFigure}
         ${readingFlowchartHtml(exam, group)}
+      </section>`);
+      continue;
+    }
+    if (group.type === "notes" && group.notes) {
+      blocks.push(`<section class="q-group" data-group-type="notes">
+        <h4 class="q-group-heading">${esc(heading)}</h4>
+        ${group.instruction ? `<p class="q-group-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+        ${groupFigure}
+        ${readingNotesHtml(exam, group)}
       </section>`);
       continue;
     }

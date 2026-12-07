@@ -890,4 +890,39 @@ assert.match(splitFigureHtml, /class="gel-figure-col"/, "Listening figure split 
 assert.match(splitFigureHtml, /class="gel-figure-questions"/, "Listening figure split should wrap questions column");
 assert.ok(!/style="/.test(splitFigureHtml), "Listening figure split stays free of inline styles");
 
+const notesGroupHtml = renderListeningWorkspaceHtml(
+  {
+    currentQuestion: 31,
+    answers: {},
+    content: {
+      module: "listening",
+      parts: [
+        {
+          index: 4,
+          groups: [
+            {
+              heading: "Questions 31 - 32",
+              type: "notes",
+              notes: {
+                title: "Sample Notes",
+                boxed: true,
+                blocks: [
+                  { heading: "Overview" },
+                  { bullets: ["[[31]]", { text: "Main point", subbullets: ["detail [[32]]"] }] },
+                ],
+              },
+              questions: [{ number: 31 }, { number: 32 }],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  MODULES.listening.parts[3]
+);
+assert.match(notesGroupHtml, /class="gel-notes-card gel-notes-boxed"/, "Boxed notes group should render bordered notes card");
+assert.match(notesGroupHtml, /class="gel-notes-sublist"/, "Nested subbullets should render in notes card");
+assert.match(notesGroupHtml, /data-q-input="32"/, "Inline blank inputs should render inside notes bullets");
+assert.ok(!/style="/.test(notesGroupHtml), "Notes card stays free of inline styles");
+
 console.log("PASS  Cambridge 4-21 catalog (72 blank sets), modules, relative paths & CSP checks");

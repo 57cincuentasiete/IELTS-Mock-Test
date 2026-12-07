@@ -2,6 +2,17 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-07 — Antigravity (Boxed notes and summary completion form support + Cambridge 21 update)
+
+- Added `type: "notes"` renderer (`notesBlock` in `assets/js/listening.mjs`,
+  `readingNotesHtml` in `assets/js/reading.mjs`, `.gel-notes-card` /
+  `.gel-notes-boxed` / `.gel-notes-sublist` in `assets/css/style.css`) to
+  preserve boxed notes, subheadings, context bullets, nested dash subbullets,
+  and summary paragraphs with inline `[[n]]` blanks.
+- Updated all 10 Cambridge 21 note/summary completion forms across Tests 1–4
+  Listening & Reading in live Cloudflare D1 (not committed to git) and bumped
+  module cache-busters to `v=20261207d`.
+
 ## 2026-12-07 — Antigravity (Cache-bust ES module imports so table/flowchart/split renderers load immediately)
 
 - Added `?v=20261207c` version query strings to all local ES module imports in
