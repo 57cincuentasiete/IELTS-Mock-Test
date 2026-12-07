@@ -123,7 +123,14 @@ const state = {
   aiConfig: null,
   lastWritingSubmission: null,
   writingScoreSeq: 0,
+  examHash: "",
+  allowExamLeave: false,
+  revertingExamHash: false,
 };
+
+function isExamInProgress() {
+  return Boolean(state.exam && Number(state.exam.remainingSeconds) > 0 && !state.allowExamLeave);
+}
 
 function escapeHtml(value) {
   return String(value)
@@ -819,6 +826,8 @@ function renderPaletteHtml() {
 function renderExamView(bookNumber, setNumber, moduleKey, content = null) {
   if (state.exam && state.exam.moduleKey === "listening") captureListeningPlayback(state.exam);
   document.body.classList.add("in-exam");
+  state.allowExamLeave = false;
+  state.examHash = window.location.hash;
   if (
     !state.exam ||
     state.exam.bookNumber !== bookNumber ||
@@ -1272,13 +1281,18 @@ document.addEventListener("click", (e) => {
     const exam = state.exam;
     const markable = exam && (exam.moduleKey === "listening" || exam.moduleKey === "reading");
     const scorableWriting = exam && exam.moduleKey === "writing";
+    const timeNote =
+      exam && Number(exam.remainingSeconds) > 0
+        ? `You still have ${formatTimer(exam.remainingSeconds)} remaining. `
+        : "";
     const message = markable
-      ? "You have selected to end this test. Your answers will be marked. Click OK to finish, or Cancel to return to the questions."
+      ? `${timeNote}You have selected to end this test. Your answers will be marked. Click OK to finish, or Cancel to return to the questions.`
       : scorableWriting
-        ? "You have selected to end this test. Your answers will be sent to the connected AI agent for an IELTS band and general comment. Click OK to finish, or Cancel to return to the editor."
-        : "You have selected to end this test. Click OK to finish, or Cancel to return to the questions.";
+        ? `${timeNote}You have selected to end this test. Your answers will be sent to the connected AI agent for an IELTS band and general comment. Click OK to finish, or Cancel to return to the editor.`
+        : `${timeNote}You have selected to end this test. Click OK to finish, or Cancel to return to the questions.`;
     const back = btn.dataset.href || "#board/catalogue";
     if (window.confirm(message)) {
+      state.allowExamLeave = true;
       const marked = markable ? scorePaper(exam.moduleKey, exam.answers, collectAnswerKey(exam.content)) : null;
       if (exam) {
         const finishedAt = new Date().toISOString();
@@ -1473,6 +1487,7 @@ function captureWritingSubmission(exam, finishedAt, logAttemptId = "") {
 function openMarkedResult() {
   const exam = state.exam;
   if (!exam) return;
+  state.allowExamLeave = true;
   const markable = exam.moduleKey === "listening" || exam.moduleKey === "reading";
   const scorableWriting = exam.moduleKey === "writing";
   if (!markable && !scorableWriting) return;
@@ -2017,5 +2032,32 @@ async function renderRoute() {
   }
 }
 
-window.addEventListener("hashchange", renderRoute);
+function handleHashChange() {
+  if (state.revertingExamHash) {
+    state.revertingExamHash = false;
+    return;
+  }
+  if (isExamInProgress() && state.examHash && window.location.hash !== state.examHash) {
+    const remaining = formatTimer(state.exam.remainingSeconds);
+    const confirmed = window.confirm(
+      `You still have ${remaining} remaining in this test. Are you sure you want to quit the exam? Your progress will not be submitted.`
+    );
+    if (!confirmed) {
+      state.revertingExamHash = true;
+      window.location.hash = state.examHash;
+      return;
+    }
+    state.allowExamLeave = true;
+  }
+  renderRoute();
+}
+
+window.addEventListener("beforeunload", (e) => {
+  if (isExamInProgress()) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+
+window.addEventListener("hashchange", handleHashChange);
 renderRoute();

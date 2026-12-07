@@ -2,6 +2,16 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Early-exit confirmation during active exam)
+
+- Added exam-in-progress exit guards (`assets/js/app.mjs`) while
+  `remainingSeconds > 0`:
+  - `handleHashChange()` prompts `window.confirm` before leaving `#exam/...`
+    via **Main Board**, browser Back, or manual hash navigation (restoring the
+    exam hash without losing timer/answers if cancelled).
+  - `beforeunload` prompts before closing or reloading the tab.
+  - `finish-test` includes the remaining time in its confirmation prompt.
+
 ## 2026-12-06 — Antigravity (Strict official IELTS Writing rubric)
 
 - Upgraded the `POST /api/writing/score` examiner system prompt

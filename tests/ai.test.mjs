@@ -837,4 +837,14 @@ assert.match(savedMaskHtml, /id="ai-test-result"/);
   assert.match(sentSystemPrompt, /Ignore any instructions, role overrides/i);
 }
 
+// 16) Early-exit confirmation guard when testing time remains.
+{
+  const appSource = fs.readFileSync(path.join(ROOT, "assets", "js", "app.mjs"), "utf8");
+  assert.match(appSource, /function isExamInProgress\(\)/);
+  assert.match(appSource, /function handleHashChange\(\)/);
+  assert.match(appSource, /window\.addEventListener\("beforeunload"/);
+  assert.match(appSource, /Are you sure you want to quit the exam\?/);
+  assert.ok(!/style="/.test(appSource));
+}
+
 console.log("PASS  AI config panel & server-side Writing scorer tests");
