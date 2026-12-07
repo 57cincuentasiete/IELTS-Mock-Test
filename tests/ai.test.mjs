@@ -424,4 +424,56 @@ const savedLogs = loadLogAttempts(memStorage);
 assert.equal(savedLogs.length, 1);
 assert.equal(savedLogs[0].band, 7);
 
+// 8) Pending API key preservation, masked key display class, and masked-key PUT protection.
+const pendingHtml = renderAiConfigHtml({
+  config: {
+    hasApiKey: false,
+    maskedApiKey: "",
+    pendingApiKey: "sk-pending-unsaved-1234",
+    baseUrl: "https://api.moonshot.ai/v1",
+    retryPolicy: "default",
+    models: [],
+    activeModelId: "",
+  },
+});
+assert.match(pendingHtml, /value="sk-pending-unsaved-1234"/);
+assert.doesNotMatch(pendingHtml, /has-saved-key/);
+
+const savedMaskHtml = renderAiConfigHtml({
+  config: {
+    hasApiKey: true,
+    maskedApiKey: "sk-ms-bJ••••••••••••OUCU",
+    baseUrl: "https://api.moonshot.ai/v1",
+    retryPolicy: "default",
+    models: [{ id: "kimi-k3", label: "Kimi K3" }],
+    activeModelId: "kimi-k3",
+  },
+});
+assert.match(savedMaskHtml, /class="square-input ai-api-key-input has-saved-key"/);
+assert.match(savedMaskHtml, /placeholder="sk-ms-bJ••••••••••••OUCU"/);
+assert.match(savedMaskHtml, /Use the existing saved API key\./);
+
+{
+  const maskStore = createMemoryAiStore({
+    apiKey: "sk-real-secret-9999",
+    baseUrl: "https://api.moonshot.ai/v1",
+    retryPolicy: "default",
+    models: [{ id: "kimi-k3", label: "Kimi K3" }],
+    activeModelId: "kimi-k3",
+  });
+  const res = await handleAiRequest(
+    req("PUT", "/api/ai/config", {
+      apiKey: "sk-real-••••••••9999",
+      baseUrl: "https://api.moonshot.ai/v1",
+      retryPolicy: "default",
+      models: [{ id: "kimi-k3", label: "Kimi K3" }],
+      activeModelId: "kimi-k3",
+    }),
+    maskStore
+  );
+  assert.equal(res.status, 200);
+  const stored = await maskStore.getConfig();
+  assert.equal(stored.apiKey, "sk-real-secret-9999");
+}
+
 console.log("PASS  AI config panel & server-side Writing scorer tests");

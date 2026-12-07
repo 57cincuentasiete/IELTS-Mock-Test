@@ -3427,6 +3427,13 @@ a.parallel-mode-tab:hover {
   color: var(--text-muted);
 }
 
+.ai-api-key-input.has-saved-key::placeholder {
+  color: var(--text-main);
+  opacity: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
 .ai-models-header {
   display: flex;
   align-items: flex-start;

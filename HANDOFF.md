@@ -2,6 +2,13 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (AI Scoring Config API key persistence & masked key display)
+
+- Fixed `#settings` API key loss across form re-renders (`assets/js/ai-config.mjs`, `assets/js/app.mjs`):
+  - Preserved `pendingApiKey` in `#ai-api-key` `value` when clicking `+ Add model`, `Remove model`, or `Fetch available models`.
+  - Added secure server auto-save on `#ai-api-key` `change` (stores key in D1 `ai_settings`, clears raw input, swaps in masked placeholder `sk-••••` with `has-saved-key` dark monospace styling in `assets/css/style.css`, and shows `"Use the existing saved API key."`).
+  - Guarded `PUT /api/ai/config` (`functions/lib/ai.mjs`) and `readSettingsFormState()` against treating masked `•` strings as a new raw key.
+
 ## 2026-12-06 — Antigravity (Official IELTS Writing scoring & general comment on Finish test)
 
 - Upgraded `POST /api/writing/score` (`functions/lib/ai.mjs`) to send the paper

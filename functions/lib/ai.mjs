@@ -258,7 +258,7 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
       let nextKey = existing.apiKey || "";
       if (payload.clearApiKey === true) {
         nextKey = "";
-      } else if (typeof payload.apiKey === "string" && payload.apiKey.trim()) {
+      } else if (typeof payload.apiKey === "string" && payload.apiKey.trim() && !payload.apiKey.includes("•")) {
         nextKey = payload.apiKey.trim();
       } else if (payload.keepExistingKey === false) {
         nextKey = "";

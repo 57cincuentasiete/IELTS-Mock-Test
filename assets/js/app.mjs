@@ -48,6 +48,7 @@ import { renderResultHtml } from "./result.mjs";
 import {
   renderAiConfigEntranceHtml,
   renderAiConfigHtml,
+  renderApiKeyStatusHtml,
   fetchAiConfig,
   saveAiConfig,
   fetchProviderModels,
@@ -1463,9 +1464,11 @@ function readSettingsFormState() {
     }
   }
   if (!activeModelId && models.length > 0) activeModelId = models[0].id;
+  const rawPending = apiKeyInput ? apiKeyInput.value.trim() : "";
+  const pendingApiKey = rawPending && !rawPending.includes("•") ? rawPending : "";
   return {
     ...(state.aiConfig || {}),
-    pendingApiKey: apiKeyInput ? apiKeyInput.value.trim() : "",
+    pendingApiKey,
     baseUrl: baseUrlInput ? baseUrlInput.value.trim() : "",
     retryPolicy: retrySelect ? retrySelect.value : "default",
     models,
@@ -1473,9 +1476,97 @@ function readSettingsFormState() {
   };
 }
 
+function isValidHttpUrlOrEmpty(value) {
+  const text = String(value || "").trim();
+  if (!text) return true;
+  try {
+    const parsed = new URL(text);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function bindClearKeyButton(backHash) {
+  const form = document.getElementById("ai-config-form");
+  const clearBtn = form ? form.querySelector('[data-action="ai-clear-key"]') : null;
+  if (!clearBtn) return;
+  clearBtn.addEventListener("click", async () => {
+    const draft = readSettingsFormState();
+    clearBtn.disabled = true;
+    try {
+      const saved = await saveAiConfig({
+        clearApiKey: true,
+        baseUrl: draft.baseUrl,
+        retryPolicy: draft.retryPolicy,
+        models: draft.models,
+        activeModelId: draft.activeModelId,
+      });
+      state.aiConfig = { ...saved, pendingApiKey: "" };
+      root.innerHTML = renderAiConfigHtml({
+        backHash,
+        config: state.aiConfig,
+        statusMessage: "Saved API key cleared.",
+      });
+      bindSettingsEvents(backHash);
+    } catch (err) {
+      state.aiConfig = draft;
+      root.innerHTML = renderAiConfigHtml({
+        backHash,
+        config: draft,
+        errorMessage: err && err.message ? err.message : "Could not clear API key.",
+      });
+      bindSettingsEvents(backHash);
+    }
+  });
+}
+
 function bindSettingsEvents(backHash) {
   const form = document.getElementById("ai-config-form");
   if (!form) return;
+
+  const apiKeyInput = document.getElementById("ai-api-key");
+  if (apiKeyInput) {
+    apiKeyInput.addEventListener("change", async () => {
+      const rawKey = apiKeyInput.value.trim();
+      if (!rawKey || rawKey.includes("•")) return;
+      const draft = readSettingsFormState();
+      const statusMount = document.getElementById("ai-key-status-mount");
+      if (statusMount) {
+        statusMount.innerHTML = `<p class="ai-key-hint">Saving API key securely…</p>`;
+      }
+      const safeBaseUrl = isValidHttpUrlOrEmpty(draft.baseUrl)
+        ? draft.baseUrl
+        : (state.aiConfig && state.aiConfig.baseUrl) || "";
+      try {
+        const saved = await saveAiConfig({
+          apiKey: rawKey,
+          baseUrl: safeBaseUrl,
+          retryPolicy: draft.retryPolicy,
+          models: draft.models,
+          activeModelId: draft.activeModelId,
+        });
+        state.aiConfig = { ...state.aiConfig, ...saved, pendingApiKey: "" };
+        if (apiKeyInput.value.trim() === rawKey) {
+          apiKeyInput.value = "";
+        }
+        apiKeyInput.placeholder = saved.maskedApiKey || "Enter your API key";
+        apiKeyInput.classList.toggle("has-saved-key", Boolean(saved.hasApiKey) && !apiKeyInput.value.trim());
+        if (statusMount) {
+          statusMount.innerHTML = renderApiKeyStatusHtml(saved.hasApiKey);
+          bindClearKeyButton(backHash);
+        }
+      } catch (err) {
+        state.aiConfig = { ...draft, pendingApiKey: rawKey };
+        if (statusMount) {
+          const msg = document.createElement("p");
+          msg.className = "ai-key-hint";
+          msg.textContent = err && err.message ? err.message : "Could not save API key.";
+          statusMount.replaceChildren(msg);
+        }
+      }
+    });
+  }
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1490,14 +1581,15 @@ function bindSettingsEvents(backHash) {
         models: draft.models,
         activeModelId: draft.activeModelId,
       });
-      state.aiConfig = saved;
+      state.aiConfig = { ...saved, pendingApiKey: "" };
       root.innerHTML = renderAiConfigHtml({
         backHash,
-        config: saved,
+        config: state.aiConfig,
         statusMessage: "AI Scoring Config saved.",
       });
       bindSettingsEvents(backHash);
     } catch (err) {
+      state.aiConfig = draft;
       root.innerHTML = renderAiConfigHtml({
         backHash,
         config: draft,
@@ -1507,36 +1599,7 @@ function bindSettingsEvents(backHash) {
     }
   });
 
-  const clearBtn = form.querySelector('[data-action="ai-clear-key"]');
-  if (clearBtn) {
-    clearBtn.addEventListener("click", async () => {
-      const draft = readSettingsFormState();
-      clearBtn.disabled = true;
-      try {
-        const saved = await saveAiConfig({
-          clearApiKey: true,
-          baseUrl: draft.baseUrl,
-          retryPolicy: draft.retryPolicy,
-          models: draft.models,
-          activeModelId: draft.activeModelId,
-        });
-        state.aiConfig = saved;
-        root.innerHTML = renderAiConfigHtml({
-          backHash,
-          config: saved,
-          statusMessage: "Saved API key cleared.",
-        });
-        bindSettingsEvents(backHash);
-      } catch (err) {
-        root.innerHTML = renderAiConfigHtml({
-          backHash,
-          config: draft,
-          errorMessage: err && err.message ? err.message : "Could not clear API key.",
-        });
-        bindSettingsEvents(backHash);
-      }
-    });
-  }
+  bindClearKeyButton(backHash);
 
   const addBtn = form.querySelector('[data-action="ai-add-model"]');
   if (addBtn) {

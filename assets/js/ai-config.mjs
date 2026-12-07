@@ -118,6 +118,15 @@ function renderModelRowsHtml(models, activeModelId) {
   </div>`;
 }
 
+export function renderApiKeyStatusHtml(hasApiKey) {
+  return hasApiKey
+    ? `<div class="ai-key-status-row">
+        <span class="ai-key-saved">Use the existing saved API key.</span>
+        <button type="button" class="btn btn-outline btn-sm" data-action="ai-clear-key">Clear key</button>
+      </div>`
+    : `<p class="ai-key-hint">No API key saved yet. Keys are stored on the server and never shown in full.</p>`;
+}
+
 export function renderAiConfigHtml({
   backHash = "#board/catalogue",
   config = null,
@@ -144,12 +153,11 @@ export function renderAiConfigHtml({
       `<option value="${esc(opt.value)}" ${c.retryPolicy === opt.value ? "selected" : ""}>${esc(opt.label)}</option>`
   ).join("");
 
-  const savedKeyNote = c.hasApiKey
-    ? `<div class="ai-key-status-row">
-        <span class="ai-key-saved">Use the existing saved API key.</span>
-        <button type="button" class="btn btn-outline btn-sm" data-action="ai-clear-key">Clear key</button>
-      </div>`
-    : `<p class="ai-key-hint">No API key saved yet. Keys are stored on the server and never shown in full.</p>`;
+  const savedKeyNote = renderApiKeyStatusHtml(c.hasApiKey);
+  const keyInputClasses =
+    c.hasApiKey && !c.pendingApiKey
+      ? "square-input ai-api-key-input has-saved-key"
+      : "square-input ai-api-key-input";
 
   return `<div class="container ai-config-page">
       <div class="breadcrumb-bar">
@@ -172,11 +180,12 @@ export function renderAiConfigHtml({
               name="apiKey"
               type="password"
               autocomplete="off"
-              class="square-input"
+              class="${keyInputClasses}"
+              value="${esc(c.pendingApiKey || "")}"
               placeholder="${esc(c.hasApiKey ? c.maskedApiKey : "Enter your API key")}"
             >
           </label>
-          ${savedKeyNote}
+          <div id="ai-key-status-mount">${savedKeyNote}</div>
         </div>
 
         <div class="ai-config-section">
