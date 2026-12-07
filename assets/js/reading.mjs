@@ -243,8 +243,20 @@ function readingNotesHtml(exam, group) {
       return "";
     })
     .join("");
+  const wordBox =
+    Array.isArray(notes.wordBox) && notes.wordBox.length
+      ? `<div class="gel-word-box" role="list" aria-label="Word list">${notes.wordBox
+          .map((entry) => {
+            const m = /^([A-Z])\s+(.+)$/.exec(String(entry || "").trim());
+            if (m) {
+              return `<div class="gel-word-box-item" role="listitem"><strong class="gel-word-box-key">${esc(m[1])}</strong><span>${esc(m[2])}</span></div>`;
+            }
+            return `<div class="gel-word-box-item" role="listitem"><span>${esc(entry)}</span></div>`;
+          })
+          .join("")}</div>`
+      : "";
   const cardCls = notes.boxed ? "gel-notes-card gel-notes-boxed" : "gel-notes-card";
-  return `<div class="${cardCls}">${title}${body}</div>`;
+  return `<div class="${cardCls}">${title}${body}${wordBox}</div>`;
 }
 
 function readingTableHtml(exam, group) {

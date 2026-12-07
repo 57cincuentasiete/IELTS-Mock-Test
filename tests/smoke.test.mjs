@@ -925,4 +925,36 @@ assert.match(notesGroupHtml, /class="gel-notes-sublist"/, "Nested subbullets sho
 assert.match(notesGroupHtml, /data-q-input="32"/, "Inline blank inputs should render inside notes bullets");
 assert.ok(!/style="/.test(notesGroupHtml), "Notes card stays free of inline styles");
 
+const wordBoxHtml = renderReadingQuestionsHtml(
+  {
+    currentQuestion: 31,
+    answers: {},
+    content: {
+      module: "reading",
+      parts: [
+        {
+          index: 3,
+          groups: [
+            {
+              heading: "Questions 31 - 32",
+              type: "notes",
+              notes: {
+                title: "Sample Summary",
+                boxed: false,
+                blocks: [{ text: "Summary blank [[31]] and [[32]]." }],
+                wordBox: ["A first option", "B second option"],
+              },
+              questions: [{ number: 31 }, { number: 32 }],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  MODULES.reading.parts[2]
+);
+assert.match(wordBoxHtml, /class="gel-word-box"/, "Summary with wordBox should render bordered word box");
+assert.match(wordBoxHtml, /data-q-input="31"/, "Summary with wordBox should render inline blank inputs");
+assert.ok(!/style="/.test(wordBoxHtml), "Summary wordBox stays free of inline styles");
+
 console.log("PASS  Cambridge 4-21 catalog (72 blank sets), modules, relative paths & CSP checks");

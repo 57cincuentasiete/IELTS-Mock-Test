@@ -2,6 +2,17 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-07 — Antigravity (Summary-completion passages with inline blanks + word box)
+
+- Extended `type: "notes"` in `assets/js/reading.mjs`, `assets/js/listening.mjs`,
+  and `assets/css/style.css` with an optional bordered 3-column `wordBox`
+  (`.gel-word-box`) so summary-completion questions always display the full
+  summary passage with inline `[[n]]` blanks (both free-text summaries and
+  word-box summaries).
+- Converted the 4 Cambridge 21 Reading word-box summaries (`c21-t1` P3 Q31–36,
+  `c21-t2` P3 Q30–35, `c21-t4` P2 Q14–19, `c21-t4` P3 Q27–32) in live D1 and
+  bumped cache-busters to `v=20261207e`.
+
 ## 2026-12-07 — Antigravity (Boxed notes and summary completion form support + Cambridge 21 update)
 
 - Added `type: "notes"` renderer (`notesBlock` in `assets/js/listening.mjs`,
