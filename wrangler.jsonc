@@ -1,24 +1,20 @@
 {
   // Pages serves this repository as static files and the functions/ API.
   // Questions and answer documents use D1. Recording bytes use R2.
-  // Leave the bindings unset until the database and bucket exist, so a
-  // deploy does not point at a placeholder. Add them after the commands
-  // in the README, then redeploy:
-  //
-  // "d1_databases": [
-  //   {
-  //     "binding": "CONTENT_DB",
-  //     "database_name": "ielts-content",
-  //     "database_id": "<id from wrangler d1 create ielts-content>"
-  //   }
-  // ],
-  // "r2_buckets": [
-  //   {
-  //     "binding": "RECORDINGS",
-  //     "bucket_name": "ielts-recordings"
-  //   }
-  // ]
-  "name": "ielts-mock-test",
+  "name": "57-ielts-mock-test",
   "compatibility_date": "2026-12-06",
-  "pages_build_output_dir": "."
+  "pages_build_output_dir": ".",
+  "d1_databases": [
+    {
+      "binding": "CONTENT_DB",
+      "database_name": "ielts-content",
+      "database_id": "8001f1c4-39cb-4635-a582-3311ac83af0d"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "RECORDINGS",
+      "bucket_name": "ielts-recordings"
+    }
+  ]
 }

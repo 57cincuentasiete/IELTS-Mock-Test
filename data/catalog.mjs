@@ -140,3 +140,68 @@ export async function loadModuleContent(contentPath, moduleKey) {
     return null;
   }
 }
+
+function extractStoredAnswerKey(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  if (body.answerKey && typeof body.answerKey === "object" && !Array.isArray(body.answerKey)) {
+    return body.answerKey;
+  }
+  const key = {};
+  for (const [k, v] of Object.entries(body)) {
+    const n = Number(k);
+    if (Number.isInteger(n) && n >= 1 && n <= 40) key[n] = v;
+  }
+  return Object.keys(key).length > 0 ? key : null;
+}
+
+export async function loadStoredModuleContent(setId, moduleKey, fetchFn = fetch) {
+  if (!setId || !moduleKey) return null;
+  const qParams = new URLSearchParams({ setId, module: moduleKey, full: "1" });
+  let content = null;
+
+  try {
+    const res = await fetchFn(`./api/questions?${qParams.toString()}`, { cache: "no-store" });
+    if (res.ok) {
+      const record = await res.json();
+      if (record && record.body && typeof record.body === "object") {
+        content = { ...record.body };
+      }
+    }
+  } catch {
+    // Ignore storage errors and fall back cleanly.
+  }
+
+  if (moduleKey === "listening" || moduleKey === "reading") {
+    try {
+      const res = await fetchFn(`./api/answers?${qParams.toString()}`, { cache: "no-store" });
+      if (res.ok) {
+        const record = await res.json();
+        const key = extractStoredAnswerKey(record && record.body);
+        if (key) {
+          content = content ? { ...content, answerKey: key } : { module: moduleKey, parts: [], answerKey: key };
+        }
+      }
+    } catch {
+      // Ignore answer lookup errors.
+    }
+  }
+
+  if (moduleKey === "listening") {
+    try {
+      const rParams = new URLSearchParams({ setId, module: "listening" });
+      const res = await fetchFn(`./api/recordings?${rParams.toString()}`, { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        const first = Array.isArray(data && data.recordings) ? data.recordings[0] : null;
+        if (first && first.id && !(content && content.audio)) {
+          const audioUrl = `./api/recordings/${encodeURIComponent(first.id)}`;
+          content = content ? { ...content, audio: audioUrl } : { module: "listening", parts: [], audio: audioUrl };
+        }
+      }
+    } catch {
+      // Ignore recording lookup errors.
+    }
+  }
+
+  return content;
+}

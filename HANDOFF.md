@@ -2,6 +2,20 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Cloudflare D1/R2 bindings + Resource Library & Exam API wiring)
+
+- Provisioned Cloudflare D1 database `ielts-content` (`8001f1c4-39cb-4635-a582-3311ac83af0d`),
+  applied `storage/schema.sql`, created R2 bucket `ielts-recordings`, and wired
+  both `CONTENT_DB` and `RECORDINGS` bindings in `wrangler.jsonc`.
+- Wired `#library` (`assets/js/library.mjs` + `assets/js/app.mjs`) to `./api/library`,
+  `./api/questions`, `./api/answers`, and `./api/recordings` so users can list,
+  upload (JSON files/paste or audio files), play recordings, and delete stored
+  items directly from the Resource Library page.
+- Added `loadStoredModuleContent` in `data/catalog.mjs` and wired `#exam/...`
+  in `assets/js/app.mjs` to load uploaded question papers, merge uploaded answer
+  keys for automatic Listening/Reading band marking, and attach uploaded Listening
+  recordings automatically.
+
 ## 2026-12-06 — Grok (Listening and Reading are marked)
 
 - Finish test on Listening or Reading opens `#result/<book>/<test>/<module>`.

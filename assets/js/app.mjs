@@ -5,6 +5,7 @@ import {
   getBook,
   getTestSet,
   loadModuleContent,
+  loadStoredModuleContent,
 } from "../../data/catalog.mjs";
 import {
   renderReadingWorkspaceHtml,
@@ -24,7 +25,14 @@ import {
 import { renderWritingWorkspaceHtml, renderWritingRoomHtml, bindWritingEditor } from "./writing.mjs";
 import { renderSpeakingWorkspaceHtml, renderSpeakingRoomHtml, bindSpeakingRoom, closeSpeakingUi } from "./speaking.mjs";
 import { renderPrepHtml, bindPrep, closePrepUi } from "./prep.mjs";
-import { renderLibraryEntranceHtml, renderLibraryHtml } from "./library.mjs";
+import {
+  renderLibraryEntranceHtml,
+  renderLibraryHtml,
+  fetchLibrary,
+  uploadLibraryDocument,
+  uploadLibraryRecording,
+  deleteLibraryItem,
+} from "./library.mjs";
 import { bindSplit } from "./split.mjs";
 import { attemptSummaryParts, latestAttempt, loadAttempts, rememberFinish } from "./attempts.mjs";
 import {
@@ -682,13 +690,98 @@ function renderExamWorkspaceHtml() {
   return "";
 }
 
-function renderLibraryView() {
+function bindLibraryEvents(backHash) {
+  root.querySelectorAll("[data-library-form]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const kind = form.dataset.libraryForm;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const fd = new FormData(form);
+        const setId = String(fd.get("setId") || "").trim();
+        const module = String(fd.get("module") || "").trim();
+        const title = String(fd.get("title") || "").trim();
+        if (kind === "recordings") {
+          const file = fd.get("file");
+          if (!(file instanceof File) || file.size === 0) {
+            throw new Error("Please select an audio file.");
+          }
+          await uploadLibraryRecording({ setId, module, title, file });
+        } else {
+          const file = fd.get("file");
+          const pasted = String(fd.get("json") || "").trim();
+          let rawText = pasted;
+          if (file instanceof File && file.size > 0) {
+            rawText = await file.text();
+          }
+          if (!rawText) {
+            throw new Error("Please choose a JSON file or paste JSON content.");
+          }
+          let body;
+          try {
+            body = JSON.parse(rawText);
+          } catch {
+            throw new Error("Invalid JSON document.");
+          }
+          await uploadLibraryDocument(kind, { setId, module, title, body });
+        }
+        await renderLibraryView({ statusMessage: `Saved to ${kind}.` });
+      } catch (err) {
+        const data = await fetchLibrary().catch(() => null);
+        root.innerHTML = renderLibraryHtml({
+          backHash,
+          data,
+          errorMessage: err && err.message ? err.message : "Upload failed.",
+        });
+        bindLibraryEvents(backHash);
+      }
+    });
+  });
+
+  root.querySelectorAll('[data-action="delete-library-item"]').forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const kind = btn.dataset.kind;
+      const id = btn.dataset.id;
+      if (!kind || !id) return;
+      if (!window.confirm("Delete this item from the resource library?")) return;
+      btn.disabled = true;
+      try {
+        await deleteLibraryItem(kind, id);
+        await renderLibraryView({ statusMessage: "Item deleted." });
+      } catch (err) {
+        const data = await fetchLibrary().catch(() => null);
+        root.innerHTML = renderLibraryHtml({
+          backHash,
+          data,
+          errorMessage: err && err.message ? err.message : "Delete failed.",
+        });
+        bindLibraryEvents(backHash);
+      }
+    });
+  });
+}
+
+async function renderLibraryView({ statusMessage = "", errorMessage = "" } = {}) {
   stopExamTimer();
   state.exam = null;
   document.body.classList.remove("in-exam");
   const backHash =
     state.boardMode === "type" ? `#board/type/${state.selectedType}` : "#board/catalogue";
-  root.innerHTML = renderLibraryHtml({ backHash });
+  root.innerHTML = renderLibraryHtml({ backHash, statusMessage, errorMessage });
+  try {
+    const data = await fetchLibrary();
+    if (parseRoute(window.location.hash).view !== "library") return;
+    root.innerHTML = renderLibraryHtml({ backHash, data, statusMessage, errorMessage });
+    bindLibraryEvents(backHash);
+  } catch (err) {
+    if (parseRoute(window.location.hash).view !== "library") return;
+    root.innerHTML = renderLibraryHtml({
+      backHash,
+      errorMessage: errorMessage || (err && err.message) || "Could not load resource library.",
+    });
+    bindLibraryEvents(backHash);
+  }
 }
 
 function renderPrepView(bookNumber, setNumber, moduleKey) {
@@ -1404,8 +1497,11 @@ async function renderRoute() {
     window.scrollTo(0, 0);
     let content = null;
     const set = resolveSet(route.bookNumber, route.setNumber);
+    if (set && set.id) {
+      content = await loadStoredModuleContent(set.id, route.moduleKey);
+    }
     const path = moduleContentPath(set, route.moduleKey);
-    if (path && set && set.hasContent) {
+    if (!content && path && set && set.hasContent) {
       content = await loadModuleContent(path, route.moduleKey);
     }
     renderExamView(route.bookNumber, route.setNumber, route.moduleKey, content);

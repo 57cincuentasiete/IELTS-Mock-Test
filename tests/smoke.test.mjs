@@ -710,4 +710,40 @@ const noAttempt = renderResultHtml({
 });
 assert.match(noAttempt, /no attempt to mark/);
 
+// 10. Resource library populated shelves and stored module content loader
+const populatedLibrary = renderLibraryHtml({
+  backHash: "#board/catalogue",
+  data: {
+    questions: [{ id: "11111111-1111-4111-8111-111111111111", setId: "c4-t1", module: "reading", title: "Reading Paper", updatedAt: 1733500000000 }],
+    recordings: [{ id: "22222222-2222-4222-8222-222222222222", setId: "c4-t1", module: "listening", title: "Part 1 Audio", byteSize: 4096, updatedAt: 1733500000000 }],
+    answers: [{ id: "33333333-3333-4333-8333-333333333333", setId: "c4-t1", module: "reading", title: "Reading Key", updatedAt: 1733500000000 }],
+  },
+});
+assert.match(populatedLibrary, /Reading Paper/);
+assert.match(populatedLibrary, /<audio[^>]*src="\.\/api\/recordings\/22222222-2222-4222-8222-222222222222"/);
+assert.match(populatedLibrary, /Reading Key/);
+assert.ok(!/style="/.test(populatedLibrary), "Populated library must be free of inline styles");
+assert.ok(!/Cambridge/i.test(populatedLibrary), "Populated library must not carry Cambridge text");
+
+const { loadStoredModuleContent } = await import("../data/catalog.mjs");
+const mockFetch = async (url) => {
+  const u = String(url);
+  if (u.startsWith("./api/questions?")) {
+    return new Response(JSON.stringify({ body: { module: "listening", parts: [{ index: 1, groups: [] }] } }), { status: 200 });
+  }
+  if (u.startsWith("./api/answers?")) {
+    return new Response(JSON.stringify({ body: { answerKey: { 1: "lamp" } } }), { status: 200 });
+  }
+  if (u.startsWith("./api/recordings?")) {
+    return new Response(JSON.stringify({ recordings: [{ id: "22222222-2222-4222-8222-222222222222" }] }), { status: 200 });
+  }
+  return new Response("Not found", { status: 404 });
+};
+const mergedListening = await loadStoredModuleContent("c4-t1", "listening", mockFetch);
+assert.equal(mergedListening.module, "listening");
+assert.equal(mergedListening.answerKey[1], "lamp");
+assert.equal(mergedListening.audio, "./api/recordings/22222222-2222-4222-8222-222222222222");
+const missingStored = await loadStoredModuleContent("c4-t1", "reading", async () => new Response("Unavailable", { status: 503 }));
+assert.equal(missingStored, null);
+
 console.log("PASS  Cambridge 4-21 catalog (72 blank sets), modules, relative paths & CSP checks");
