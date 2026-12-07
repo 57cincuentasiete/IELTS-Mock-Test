@@ -95,22 +95,30 @@ function controlHtml(def, n, value) {
   return `<input type="text" class="answer-input" autocomplete="off" data-q-input="${n}" placeholder="Answer" value="${esc(value || "")}" aria-label="Answer for question ${n}">`;
 }
 
+function formatInstruction(text) {
+  return esc(text || "").replace(
+    /\b((?:NO MORE THAN\s+)?(?:ONE|TWO|THREE|FOUR)\s+WORDS?(?:\s+AND\s*\/\s*OR\s+A\s+NUMBER|\s+ONLY)?|A\s+NUMBER\s+ONLY)\b/g,
+    "<strong>$1</strong>"
+  );
+}
+
 function cardHtml(exam, partIndex, n, def) {
   const value = exam.answers[n] === undefined ? "" : exam.answers[n];
   const raw = def && def.q && def.q.text ? String(def.q.text) : "";
-  const input = `<input type="text" class="answer-input" autocomplete="off" data-q-input="${n}" value="${esc(value || "")}" aria-label="Answer for question ${n}">`;
+  const input = `<input type="text" class="answer-input" autocomplete="off" data-q-input="${n}" placeholder="${n}" value="${esc(value || "")}" aria-label="Answer for question ${n}">`;
   const isGap = !def || def.group.type === "gap";
   const current = n === exam.currentQuestion ? " current" : "";
   const numBadge = `<span class="gel-qnum gel-rq-num${current}" data-qnum="${n}">${n}</span>`;
   let body = "";
   if (isGap && /_{3,}/.test(raw)) {
-    body = `<p class="gel-rq-stem">${numBadge} <span class="gel-stem-text">${esc(raw).replace(/_{3,}/, input)}</span></p>`;
+    body = `<p class="gel-gap-stem gel-gap-inline">${esc(raw).replace(/_{3,}/, input)}</p>`;
   } else if (isGap) {
-    body = `<p class="gel-rq-stem">${numBadge} <span class="gel-stem-text">${esc(raw)}</span></p>${input}`;
+    body = `${raw ? `<p class="gel-gap-stem">${esc(raw)}</p>` : ""}<div class="gel-gap-field">${input}</div>`;
   } else {
     body = `<p class="gel-rq-stem">${numBadge} <span class="gel-stem-text">${esc(raw)}</span></p>${controlHtml(def, n, value)}`;
   }
-  return `<article id="q-slot-${n}" class="gel-rq" data-q="${n}" data-part="${partIndex}">${body}</article>`;
+  const slotClass = isGap ? `gel-rq gel-q-gap${current}` : "gel-rq";
+  return `<article id="q-slot-${n}" class="${slotClass}" data-q="${n}" data-qnum="${n}" data-part="${partIndex}">${body}</article>`;
 }
 
 export function renderReadingQuestionsHtml(exam, part) {
@@ -135,9 +143,9 @@ export function renderReadingQuestionsHtml(exam, part) {
       .map((n) => cardHtml(exam, part.index, n, findQuestionDef(exam.content, part.index, n)))
       .join("");
 
-    blocks.push(`<section class="q-group">
+    blocks.push(`<section class="q-group" data-group-type="${esc(group.type || "gap")}">
       <h4 class="q-group-heading">${esc(heading)}</h4>
-      ${group.instruction ? `<p class="q-group-instruction">${esc(group.instruction)}</p>` : ""}
+      ${group.instruction ? `<p class="q-group-instruction">${formatInstruction(group.instruction)}</p>` : ""}
       ${list}
       ${cards}
     </section>`);

@@ -191,6 +191,8 @@ assert.match(listeningHtml, /class="answer answer-select"/, "Listening answers a
 assert.ok(!/q-card/.test(listeningHtml), "Listening uses the question paper, not reading accordion cards");
 const listeningPart1 = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[0]);
 assert.match(listeningPart1, /class="answer answer-input"/, "Listening gaps are inline text answers");
+assert.match(listeningPart1, /placeholder="7"/, "Listening gap inputs show the question number inside the blank");
+assert.match(listeningPart1, /<strong>ONE WORD AND\/OR A NUMBER<\/strong>/, "Word-limit directives are bolded");
 assert.match(listeningPart1, /type="radio"/, "Listening multiple choice uses radios");
 assert.match(listeningPart1, /class="gel-part-card"/, "Listening part sits in a bordered card");
 assert.match(listeningPart1, /class="gel-grid"/, "Listening questions use two columns");

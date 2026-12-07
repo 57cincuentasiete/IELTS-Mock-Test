@@ -1006,7 +1006,7 @@ function refreshListeningFooter() {
 function refreshExamSubtree() {
   if (state.exam.moduleKey === "listening" && document.getElementById("gel-footer")) {
     refreshListeningFooter();
-    document.querySelectorAll(".gel-qnum").forEach((el) => {
+    document.querySelectorAll(".gel-qnum, .gel-q-gap").forEach((el) => {
       el.classList.toggle("current", Number(el.dataset.qnum) === state.exam.currentQuestion);
     });
     const activeSlot = document.getElementById(`q-slot-${state.exam.currentQuestion}`);
@@ -1051,7 +1051,7 @@ function bindWorkspaceInputs() {
       document.querySelectorAll(".question-slot").forEach((el) => {
         el.classList.toggle("active", Number(el.dataset.q) === q);
       });
-      document.querySelectorAll(".gel-qnum").forEach((el) => {
+      document.querySelectorAll(".gel-qnum, .gel-q-gap").forEach((el) => {
         el.classList.toggle("current", Number(el.dataset.qnum) === q);
       });
       refreshListeningFooter();

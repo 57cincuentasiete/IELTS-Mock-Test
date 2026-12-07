@@ -33,13 +33,20 @@ export function renderListeningAudioHtml(exam) {
   `;
 }
 
+function formatInstruction(text) {
+  return esc(text || "").replace(
+    /\b((?:NO MORE THAN\s+)?(?:ONE|TWO|THREE|FOUR)\s+WORDS?(?:\s+AND\s*\/\s*OR\s+A\s+NUMBER|\s+ONLY)?|A\s+NUMBER\s+ONLY)\b/g,
+    "<strong>$1</strong>"
+  );
+}
+
 function answerValue(exam, n) {
   return exam.answers[n] === undefined ? "" : String(exam.answers[n]);
 }
 
 function textInput(exam, n) {
   const value = answerValue(exam, n);
-  return `<input type="text" class="answer answer-input" autocomplete="off" data-q-input="${n}" data-answer-id="${n}" value="${esc(value)}" aria-label="Answer for question ${n}">`;
+  return `<input type="text" class="answer answer-input" autocomplete="off" data-q-input="${n}" data-answer-id="${n}" placeholder="${n}" value="${esc(value)}" aria-label="Answer for question ${n}">`;
 }
 
 function numberBox(exam, n) {
@@ -49,11 +56,16 @@ function numberBox(exam, n) {
 
 function gapLine(exam, n, text) {
   const source = text || `Question ${n}`;
-  const html = /_{3,}/.test(source)
-    ? esc(source).replace(/_{3,}/, textInput(exam, n))
-    : `${esc(source)} ${textInput(exam, n)}`;
-  return `<article id="q-slot-${n}" class="gel-q" data-q="${n}">
-    <p class="gel-stem">${numberBox(exam, n)} ${html}</p>
+  const current = n === exam.currentQuestion ? " current" : "";
+  if (/_{3,}/.test(source)) {
+    const html = esc(source).replace(/_{3,}/, textInput(exam, n));
+    return `<article id="q-slot-${n}" class="gel-q gel-q-gap${current}" data-q="${n}" data-qnum="${n}">
+      <p class="gel-gap-stem gel-gap-inline">${html}</p>
+    </article>`;
+  }
+  return `<article id="q-slot-${n}" class="gel-q gel-q-gap${current}" data-q="${n}" data-qnum="${n}">
+    <p class="gel-gap-stem">${esc(source)}</p>
+    <div class="gel-gap-field">${textInput(exam, n)}</div>
   </article>`;
 }
 
@@ -127,7 +139,7 @@ function groupBlock(exam, part, group) {
   return {
     html: `<section class="gel-group" data-group-type="${esc(group.type || "gap")}">
       <h2>${esc(heading)}</h2>
-      ${group.instruction ? `<p class="gel-instruction">${esc(group.instruction)}</p>` : ""}
+      ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
       ${optionList}
       <div class="gel-grid">${cards}</div>
     </section>`,
@@ -150,7 +162,7 @@ function paperHtml(exam, part) {
     if (!used.has(n)) rest.push(gapLine(exam, n, `Question ${n} ______`));
   }
   if (rest.length) {
-    blocks.push(`<section class="gel-group"><div class="gel-grid">${rest.join("")}</div></section>`);
+    blocks.push(`<section class="gel-group" data-group-type="gap"><div class="gel-grid">${rest.join("")}</div></section>`);
   }
   return blocks.join("");
 }

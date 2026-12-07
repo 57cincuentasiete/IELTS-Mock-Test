@@ -2,6 +2,20 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (CD-IELTS fill-in-the-blanks layout)
+
+- Updated Listening and Reading fill-in-the-blanks (`gap`) questions
+  (`assets/js/listening.mjs`, `assets/js/reading.mjs`, `assets/js/app.mjs`,
+  `assets/css/style.css`) to match the CD-IELTS layout:
+  - Single-column vertical stack for gap groups (`data-group-type="gap"`).
+  - Question number centered inside each blank input box (`placeholder="<n>"`,
+    bold grey) with no redundant external number badge.
+  - Standalone gap prompts render the input box directly below the prompt;
+    inline `_____` gaps embed the numbered input box directly in the sentence.
+  - Standard uppercase IELTS word-limit directives in group instructions
+    (e.g. `NO MORE THAN THREE WORDS AND / OR A NUMBER`, `ONE WORD ONLY`) are
+    rendered bold.
+
 ## 2026-12-06 — Antigravity (CD-IELTS MCQ typesets and radio form)
 
 - Refined Listening and Reading MCQ layout and typography (`assets/js/listening.mjs`,
