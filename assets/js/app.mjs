@@ -38,7 +38,7 @@ import { attemptSummaryParts, latestAttempt, loadAttempts, mostRecentAttempt, re
 import {
   loadAttempts as loadLogAttempts,
   saveAttempt,
-  updateAttemptBand,
+  updateAttemptDetails,
   buildAttempt,
   renderExerciseLogHtml,
   renderExerciseLogEntryHtml,
@@ -1238,7 +1238,7 @@ document.addEventListener("click", (e) => {
       const marked = markable ? scorePaper(exam.moduleKey, exam.answers, collectAnswerKey(exam.content)) : null;
       if (exam) {
         const finishedAt = new Date().toISOString();
-        const savedLog = saveAttempt(buildAttempt(state.exam, finishedAt));
+        const savedLog = saveAttempt(buildAttempt(state.exam, finishedAt, marked));
         const logAttemptId = savedLog.length ? savedLog[savedLog.length - 1].id : "";
         if (scorableWriting) {
           state.lastWritingSubmission = captureWritingSubmission(
@@ -1434,7 +1434,7 @@ function openMarkedResult() {
   if (!markable && !scorableWriting) return;
   const finishedAt = new Date().toISOString();
   const marked = markable ? scorePaper(exam.moduleKey, exam.answers, collectAnswerKey(exam.content)) : null;
-  const savedLog = saveAttempt(buildAttempt(exam, finishedAt));
+  const savedLog = saveAttempt(buildAttempt(exam, finishedAt, marked));
   const logAttemptId = savedLog.length ? savedLog[savedLog.length - 1].id : "";
   if (scorableWriting) {
     state.lastWritingSubmission = captureWritingSubmission(
@@ -1849,8 +1849,11 @@ async function renderScoreResult(bookNumber, setNumber, moduleKey, { forceRetry 
           finishedAt: submission.finishedAt || new Date().toISOString(),
           band: result && result.marked ? result.band : null,
         });
-        if (submission.logAttemptId && result && result.marked && result.band != null) {
-          updateAttemptBand(submission.logAttemptId, result.band);
+        if (submission.logAttemptId && result && result.marked) {
+          updateAttemptDetails(submission.logAttemptId, {
+            band: result.band,
+            aiResponse: result,
+          });
         }
       } catch {
         /* ignore storage errors */

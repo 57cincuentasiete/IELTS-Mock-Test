@@ -2,6 +2,17 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Detailed Exercise Logs for Listening, Reading, and Writing)
+
+- Updated `scorePaper` (`assets/js/score.mjs`) to return `wrongAnswers`
+  (`{ number, given, expected }`) alongside `raw` and `band`.
+- Updated `assets/js/log.mjs`, `assets/js/app.mjs`, and `assets/css/style.css` to
+  record and display detailed Exercise Logs:
+  - Listening & Reading: **Time spent**, **Raw score** (`X / 40`), **IELTS band**,
+    and expandable **Wrong answers** list (candidate answer vs. correct answer).
+  - Writing: **Time spent**, **IELTS band**, and expandable **AI response**
+    (model, criteria breakdown, general comment, per-task comments, and key points).
+
 ## 2026-12-06 — Antigravity (Most recently finished wording & Show by Catalogue history)
 
 - Updated `attemptSummaryParts` (`assets/js/attempts.mjs`) to prefix finish

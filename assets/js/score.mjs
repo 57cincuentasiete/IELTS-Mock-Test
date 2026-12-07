@@ -182,15 +182,26 @@ export function scorePaper(moduleKey, answers, answerKey) {
     total: QUESTION_COUNT,
     raw: null,
     band: null,
+    wrongAnswers: [],
   };
   if (moduleKey !== "listening" && moduleKey !== "reading") return blank;
   if (!keyIsUsable(answerKey)) return blank;
 
   let raw = 0;
+  const wrongAnswers = [];
   for (let n = 1; n <= QUESTION_COUNT; n += 1) {
     const expected = lookup(answerKey, n);
     if (expected === undefined || expected === null || String(expected).trim() === "") continue;
-    if (answersMatch(lookup(answers, n), expected)) raw += 1;
+    const given = lookup(answers, n);
+    if (answersMatch(given, expected)) {
+      raw += 1;
+    } else {
+      wrongAnswers.push({
+        number: n,
+        given: String(given ?? "").trim(),
+        expected: Array.isArray(expected) ? expected.join(" / ") : String(expected).trim(),
+      });
+    }
   }
   return {
     moduleKey,
@@ -198,5 +209,6 @@ export function scorePaper(moduleKey, answers, answerKey) {
     total: QUESTION_COUNT,
     raw,
     band: rawToBand(moduleKey, raw),
+    wrongAnswers,
   };
 }

@@ -7,7 +7,15 @@ import { createMemoryAiStore } from "../functions/lib/ai-store.mjs";
 import { renderAiConfigEntranceHtml, renderAiConfigHtml } from "../assets/js/ai-config.mjs";
 import { renderResultHtml } from "../assets/js/result.mjs";
 import { loadAttempts as loadFinishAttempts, mostRecentAttempt, rememberFinish } from "../assets/js/attempts.mjs";
-import { buildAttempt, loadAttempts as loadLogAttempts, saveAttempt, updateAttemptBand } from "../assets/js/log.mjs";
+import {
+  buildAttempt,
+  loadAttempts as loadLogAttempts,
+  renderExerciseLogHtml,
+  saveAttempt,
+  updateAttemptBand,
+  updateAttemptDetails,
+} from "../assets/js/log.mjs";
+import { scorePaper } from "../assets/js/score.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -575,6 +583,73 @@ assert.match(savedMaskHtml, /id="ai-test-result"/);
   assert.equal(recentBook4Set2.moduleKey, "reading");
 
   assert.equal(mostRecentAttempt(sampleAttempts, { bookNumber: 19 }), null);
+}
+
+// 12) Detailed logs: Reading/Listening wrong answers, raw score, band, time spent; Writing AI response.
+{
+  const key = { 1: "TRUE", 2: "FALSE", 3: "NOT GIVEN" };
+  const answers = { 1: "TRUE", 2: "TRUE" }; // Q2 wrong, Q3 blank
+  const scored = scorePaper("reading", answers, key);
+  assert.equal(scored.raw, 1);
+  assert.equal(scored.wrongAnswers.length, 2);
+  assert.deepEqual(scored.wrongAnswers[0], { number: 2, given: "TRUE", expected: "FALSE" });
+  assert.deepEqual(scored.wrongAnswers[1], { number: 3, given: "", expected: "NOT GIVEN" });
+
+  const detailStore = new Map();
+  const detailStorage = {
+    getItem(k) {
+      return detailStore.has(k) ? detailStore.get(k) : null;
+    },
+    setItem(k, v) {
+      detailStore.set(k, String(v));
+    },
+  };
+  const readingAttempt = buildAttempt(
+    { bookNumber: 4, setNumber: 1, moduleKey: "reading", remainingSeconds: 3000 },
+    "2026-12-06T18:10:00.000Z",
+    scored
+  );
+  saveAttempt(readingAttempt, detailStorage);
+
+  const writingAttempt = buildAttempt(
+    { bookNumber: 4, setNumber: 1, moduleKey: "writing", remainingSeconds: 2400 },
+    "2026-12-06T18:12:00.000Z"
+  );
+  saveAttempt(writingAttempt, detailStorage);
+  updateAttemptDetails(
+    writingAttempt.id,
+    {
+      band: 7.0,
+      aiResponse: {
+        model: "kimi-k3",
+        band: 7.0,
+        criteria: {
+          taskAchievement: 7.0,
+          coherenceAndCohesion: 7.5,
+          lexicalResource: 6.5,
+          grammaticalRangeAndAccuracy: 7.0,
+        },
+        tasks: [{ index: 1, band: 7.0, comment: "Clear overview." }],
+        generalComment: "Well-organized essay with strong coherence.",
+        comments: ["Vary complex sentence openers."],
+        disclaimer: PRACTICE_DISCLAIMER,
+      },
+    },
+    detailStorage
+  );
+
+  const detailedLogHtml = renderExerciseLogHtml({
+    attempts: loadLogAttempts(detailStorage),
+    mode: "time",
+    backHash: "#board/catalogue",
+  });
+  assert.match(detailedLogHtml, /1 \/ 40/);
+  assert.match(detailedLogHtml, /Q2/);
+  assert.match(detailedLogHtml, /Correct: <strong>FALSE<\/strong>/);
+  assert.match(detailedLogHtml, /\(blank\)/);
+  assert.match(detailedLogHtml, /AI response \(kimi-k3\) — Band 7\.0/);
+  assert.match(detailedLogHtml, /Well-organized essay with strong coherence\./);
+  assert.ok(!/style="/.test(detailedLogHtml));
 }
 
 console.log("PASS  AI config panel & server-side Writing scorer tests");

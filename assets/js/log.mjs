@@ -54,6 +54,67 @@ export function finishCountLabel(count) {
   return `${n} finishes saved in this browser`;
 }
 
+function normalizeWrongAnswers(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const number = Number(item.number);
+    if (!Number.isInteger(number) || number < 1 || number > 100) continue;
+    const given = String(item.given ?? "").trim().slice(0, 160);
+    const expected = String(item.expected ?? "").trim().slice(0, 160);
+    if (!expected) continue;
+    out.push({ number, given, expected });
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+
+function normalizeAiCriteria(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const keys = [
+    "taskAchievement",
+    "coherenceAndCohesion",
+    "lexicalResource",
+    "grammaticalRangeAndAccuracy",
+  ];
+  const out = {};
+  for (const key of keys) {
+    const val = raw[key];
+    if (val === null || val === undefined || val === "") continue;
+    const num = Number(val);
+    if (Number.isFinite(num)) out[key] = Math.round(Math.min(9, Math.max(0, num)) * 2) / 2;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function normalizeAiResponse(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const model = String(raw.model || "").trim().slice(0, 120);
+  const bandNum = Number(raw.band);
+  const band = raw.band == null || raw.band === "" || !Number.isFinite(bandNum) ? null : bandNum;
+  const criteria = normalizeAiCriteria(raw.criteria);
+  const tasks = Array.isArray(raw.tasks)
+    ? raw.tasks
+        .filter((t) => t && typeof t === "object")
+        .map((t) => ({
+          index: Number(t.index) || 1,
+          band: t.band == null || t.band === "" || !Number.isFinite(Number(t.band)) ? null : Number(t.band),
+          comment: String(t.comment || "").trim().slice(0, 800),
+        }))
+        .slice(0, 4)
+    : [];
+  const generalComment = String(raw.generalComment || "").trim().slice(0, 2000);
+  const comments = Array.isArray(raw.comments)
+    ? raw.comments.map((c) => String(c || "").trim().slice(0, 500)).filter(Boolean).slice(0, 8)
+    : [];
+  const disclaimer = String(raw.disclaimer || "").trim().slice(0, 300);
+  if (!model && band === null && !criteria && tasks.length === 0 && !generalComment && comments.length === 0) {
+    return null;
+  }
+  return { model, band, criteria, tasks, generalComment, comments, disclaimer };
+}
+
 function normalize(raw) {
   if (!raw || typeof raw !== "object") return null;
   const set = getTestSet(raw.bookNumber, raw.setNumber);
@@ -70,6 +131,20 @@ function normalize(raw) {
   const bandNumber = Number(raw.band);
   const band =
     raw.band == null || raw.band === "" || !Number.isFinite(bandNumber) ? null : bandNumber;
+  const rawScoreNum = Number(raw.rawScore);
+  const rawScore =
+    raw.rawScore == null || raw.rawScore === "" || !Number.isInteger(rawScoreNum) || rawScoreNum < 0 || rawScoreNum > 100
+      ? null
+      : rawScoreNum;
+  const totalNum = Number(raw.totalQuestions);
+  const totalQuestions =
+    raw.totalQuestions != null && Number.isInteger(totalNum) && totalNum > 0 && totalNum <= 100
+      ? totalNum
+      : rawScore !== null
+        ? 40
+        : null;
+  const wrongAnswers = normalizeWrongAnswers(raw.wrongAnswers);
+  const aiResponse = normalizeAiResponse(raw.aiResponse);
   const label =
     typeof raw.practiceLengthLabel === "string" && raw.practiceLengthLabel.trim()
       ? raw.practiceLengthLabel.trim().slice(0, 40)
@@ -87,10 +162,14 @@ function normalize(raw) {
     practiceLengthLabel: label,
     timeSpentSeconds,
     band,
+    rawScore,
+    totalQuestions,
+    wrongAnswers,
+    aiResponse,
   };
 }
 
-export function buildAttempt(exam, finishedAt = new Date()) {
+export function buildAttempt(exam, finishedAt = new Date(), details = null) {
   if (!exam) return null;
   const mod = MODULES[exam.moduleKey];
   const set = getTestSet(exam.bookNumber, exam.setNumber);
@@ -106,6 +185,7 @@ export function buildAttempt(exam, finishedAt = new Date()) {
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
       : `${when.getTime()}-${Math.random().toString(16).slice(2)}`;
+  const marked = details && details.marked ? details : null;
   return normalize({
     id,
     bookNumber: set.bookNumber,
@@ -115,7 +195,11 @@ export function buildAttempt(exam, finishedAt = new Date()) {
     practiceLengthSeconds: allotted,
     practiceLengthLabel: mod.shortTime,
     timeSpentSeconds,
-    band: null,
+    band: marked && marked.band != null ? marked.band : null,
+    rawScore: marked && marked.raw != null ? marked.raw : null,
+    totalQuestions: marked && marked.total != null ? marked.total : null,
+    wrongAnswers: marked && Array.isArray(marked.wrongAnswers) ? marked.wrongAnswers : [],
+    aiResponse: details && details.aiResponse ? details.aiResponse : null,
   });
 }
 
@@ -143,20 +227,28 @@ export function saveAttempt(attempt, storage = defaultStorage()) {
   return next;
 }
 
-export function updateAttemptBand(attemptId, band, storage = defaultStorage()) {
-  if (!attemptId || !storage) return [];
+export function updateAttemptDetails(attemptId, patch, storage = defaultStorage()) {
+  if (!attemptId || !patch || !storage) return [];
   const next = loadAttempts(storage);
-  const bandNumber = Number(band);
-  if (band == null || band === "" || !Number.isFinite(bandNumber)) return next;
   const idx = next.findIndex((item) => item.id === String(attemptId));
   if (idx === -1) return next;
-  next[idx] = { ...next[idx], band: bandNumber };
+  const updated = normalize({ ...next[idx], ...patch });
+  if (!updated) return next;
+  next[idx] = updated;
   try {
     storage.setItem(LOG_STORAGE_KEY, JSON.stringify(next));
   } catch {
     // Ignore storage errors.
   }
   return next;
+}
+
+export function updateAttemptBand(attemptId, band, storage = defaultStorage()) {
+  const bandNumber = Number(band);
+  if (band == null || band === "" || !Number.isFinite(bandNumber)) {
+    return storage ? loadAttempts(storage) : [];
+  }
+  return updateAttemptDetails(attemptId, { band: bandNumber }, storage);
 }
 
 export function attemptsInTimeOrder(attempts) {
@@ -187,7 +279,15 @@ function bandCell(band) {
   if (band == null) {
     return `<span class="log-band" title="Not scored"><span class="visually-hidden">Not scored</span><span aria-hidden="true">—</span></span>`;
   }
-  return `<span class="log-band">${escapeHtml(String(band))}</span>`;
+  return `<span class="log-band">${escapeHtml(Number(band).toFixed(1))}</span>`;
+}
+
+function rawScoreCell(attempt) {
+  if (attempt.rawScore == null) {
+    return `<span class="log-raw" aria-hidden="true">—</span>`;
+  }
+  const total = attempt.totalQuestions || 40;
+  return `<span class="log-raw">${escapeHtml(`${attempt.rawScore} / ${total}`)}</span>`;
 }
 
 function recordFields(attempt) {
@@ -196,8 +296,116 @@ function recordFields(attempt) {
     ["Finish time", escapeHtml(formatFinishTime(attempt.finishedAt))],
     ["Practice length", escapeHtml(attempt.practiceLengthLabel)],
     ["Time spent", escapeHtml(formatDuration(attempt.timeSpentSeconds))],
+    ["Raw score", rawScoreCell(attempt)],
     ["Band", bandCell(attempt.band)],
   ];
+}
+
+const LOG_CRITERIA_LABELS = [
+  ["taskAchievement", "Task Achievement / Response"],
+  ["coherenceAndCohesion", "Coherence & Cohesion"],
+  ["lexicalResource", "Lexical Resource"],
+  ["grammaticalRangeAndAccuracy", "Grammatical Range & Accuracy"],
+];
+
+function renderObjectiveDetailHtml(attempt) {
+  const total = attempt.totalQuestions || 40;
+  const rawText = attempt.rawScore != null ? `${attempt.rawScore} / ${total}` : "—";
+  const bandText = attempt.band != null ? Number(attempt.band).toFixed(1) : "—";
+  const wrong = Array.isArray(attempt.wrongAnswers) ? attempt.wrongAnswers : [];
+  const summary = `Details — Raw score ${rawText}, Band ${bandText}, ${wrong.length} wrong answer${wrong.length === 1 ? "" : "s"}`;
+  const wrongListHtml =
+    wrong.length === 0
+      ? `<p class="log-detail-empty">No wrong answers recorded.</p>`
+      : `<ul class="log-wrong-list">
+          ${wrong
+            .map((w) => {
+              const givenText = w.given ? escapeHtml(w.given) : `<span class="log-blank">(blank)</span>`;
+              return `<li class="log-wrong-item">
+                <strong class="log-wrong-q">Q${escapeHtml(w.number)}</strong>
+                <span class="log-wrong-given">Your answer: ${givenText}</span>
+                <span class="log-wrong-expected">Correct: <strong>${escapeHtml(w.expected)}</strong></span>
+              </li>`;
+            })
+            .join("")}
+        </ul>`;
+  return `<details class="log-detail-disclosure">
+    <summary class="log-detail-summary">${escapeHtml(summary)}</summary>
+    <div class="log-detail-body">
+      <p class="log-detail-stats">
+        <span><strong>Time spent:</strong> ${escapeHtml(formatDuration(attempt.timeSpentSeconds))}</span>
+        <span><strong>Raw score:</strong> ${escapeHtml(rawText)}</span>
+        <span><strong>IELTS band:</strong> ${escapeHtml(bandText)}</span>
+      </p>
+      <h4 class="log-detail-heading">Wrong answers</h4>
+      ${wrongListHtml}
+    </div>
+  </details>`;
+}
+
+function renderAiDetailHtml(attempt) {
+  const ai = attempt.aiResponse;
+  if (!ai) return "";
+  const bandVal = ai.band != null ? ai.band : attempt.band;
+  const bandText = bandVal != null ? Number(bandVal).toFixed(1) : "—";
+  const modelNote = ai.model ? ` (${ai.model})` : "";
+  const summary = `AI response${modelNote} — Band ${bandText}`;
+  const criteriaHtml = ai.criteria
+    ? `<div class="log-ai-criteria">
+        ${LOG_CRITERIA_LABELS.filter(([key]) => ai.criteria[key] != null)
+          .map(
+            ([key, label]) =>
+              `<span class="log-ai-criterion"><span>${escapeHtml(label)}:</span> <strong>${escapeHtml(Number(ai.criteria[key]).toFixed(1))}</strong></span>`
+          )
+          .join("")}
+      </div>`
+    : "";
+  const tasksHtml =
+    ai.tasks && ai.tasks.length > 0
+      ? `<div class="log-ai-tasks">
+          ${ai.tasks
+            .map((t) => {
+              const tBand = t.band != null ? ` (Band ${Number(t.band).toFixed(1)})` : "";
+              return `<p class="log-ai-task"><strong>Task ${escapeHtml(t.index)}${escapeHtml(tBand)}:</strong> ${escapeHtml(t.comment)}</p>`;
+            })
+            .join("")}
+        </div>`
+      : "";
+  const generalHtml = ai.generalComment
+    ? `<p class="log-ai-general"><strong>General comment:</strong> ${escapeHtml(ai.generalComment)}</p>`
+    : "";
+  const commentsHtml =
+    ai.comments && ai.comments.length > 0
+      ? `<ul class="log-ai-comments">
+          ${ai.comments.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}
+        </ul>`
+      : "";
+  const disclaimerHtml = ai.disclaimer
+    ? `<p class="log-ai-disclaimer">${escapeHtml(ai.disclaimer)}</p>`
+    : "";
+  return `<details class="log-detail-disclosure">
+    <summary class="log-detail-summary">${escapeHtml(summary)}</summary>
+    <div class="log-detail-body log-ai-feedback">
+      <p class="log-detail-stats">
+        ${ai.model ? `<span><strong>Model:</strong> ${escapeHtml(ai.model)}</span>` : ""}
+        <span><strong>Time spent:</strong> ${escapeHtml(formatDuration(attempt.timeSpentSeconds))}</span>
+        <span><strong>IELTS band:</strong> ${escapeHtml(bandText)}</span>
+      </p>
+      ${criteriaHtml}
+      ${generalHtml}
+      ${tasksHtml}
+      ${commentsHtml}
+      ${disclaimerHtml}
+    </div>
+  </details>`;
+}
+
+function renderAttemptDetailsHtml(attempt) {
+  if (attempt.aiResponse) return renderAiDetailHtml(attempt);
+  if (attempt.rawScore != null || (attempt.wrongAnswers && attempt.wrongAnswers.length > 0)) {
+    return renderObjectiveDetailHtml(attempt);
+  }
+  return "";
 }
 
 function recordCells(attempt, { includeTest }) {
@@ -205,10 +413,14 @@ function recordCells(attempt, { includeTest }) {
   const testCell = includeTest
     ? `<td><a href="#prep/${attempt.bookNumber}/${attempt.setNumber}/${attempt.moduleKey}">${escapeHtml(attempt.title)}</a></td>`
     : "";
+  const detailsHtml = renderAttemptDetailsHtml(attempt);
+  const detailRow = detailsHtml
+    ? `<tr class="log-detail-row"><td colspan="${includeTest ? 7 : 6}">${detailsHtml}</td></tr>`
+    : "";
   return `<tr data-attempt-id="${escapeHtml(attempt.id)}" data-mod="${escapeHtml(attempt.moduleKey)}">
     ${testCell}
     ${fields.map(([label, value]) => `<td data-label="${escapeHtml(label)}">${value}</td>`).join("")}
-  </tr>`;
+  </tr>${detailRow}`;
 }
 
 function recordCard(attempt, { includeTest }) {
@@ -223,9 +435,11 @@ function recordCard(attempt, { includeTest }) {
       </div>`
     )
     .join("");
+  const detailsHtml = renderAttemptDetailsHtml(attempt);
   return `<article class="log-card" data-mod="${escapeHtml(attempt.moduleKey)}">
     ${title}
     <dl class="log-card-fields">${rows}</dl>
+    ${detailsHtml}
   </article>`;
 }
 
@@ -238,6 +452,7 @@ function tableHead({ includeTest }) {
       <th scope="col">Finish time</th>
       <th scope="col">Practice length</th>
       <th scope="col">Time spent</th>
+      <th scope="col">Raw score</th>
       <th scope="col">Band</th>
     </tr>
   </thead>`;
@@ -299,7 +514,7 @@ export function renderExerciseLogHtml({ attempts, mode, backHash }) {
     </div>
     <section class="set-header-card">
       <h1>Exercise Log</h1>
-      <p class="board-subtitle">Each finish is kept in this browser. Practice length is the module time. Time spent is how long the timer ran. The band is left blank.</p>
+      <p class="board-subtitle">Each finish is kept in this browser with time spent, raw scores and wrong answers for Listening/Reading, and AI feedback for Writing.</p>
     </section>
     <nav class="parallel-modes-bar" role="tablist" aria-label="Exercise log order">
       <a role="tab" aria-selected="${timeSelected ? "true" : "false"}" class="parallel-mode-tab${timeSelected ? " active" : ""}" href="#log/time">
