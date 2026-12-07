@@ -508,4 +508,51 @@ assert.match(savedMaskHtml, /Use the existing saved API key\./);
   assert.match(errJson.error, /HTTP 400: invalid temperature parameter/);
 }
 
+// 10) Test connection button & POST /api/ai/test endpoint.
+assert.match(savedMaskHtml, /data-action="ai-test-connection"/);
+assert.match(savedMaskHtml, /id="ai-test-result"/);
+
+{
+  const emptyTestStore = createMemoryAiStore();
+  const res400 = await handleAiRequest(req("POST", "/api/ai/test", {}), emptyTestStore);
+  assert.equal(res400.status, 400);
+  const body400 = await res400.json();
+  assert.equal(body400.ok, false);
+
+  const testStore = createMemoryAiStore({
+    apiKey: "sk-test-conn-1234",
+    baseUrl: "https://api.moonshot.ai/v1",
+    retryPolicy: "none",
+    models: [{ id: "kimi-k3", label: "Kimi K3" }],
+    activeModelId: "kimi-k3",
+  });
+  let testSentBody = null;
+  const mockOkTestFetch = async (_url, init) => {
+    testSentBody = JSON.parse(init.body);
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: "OK." } }] }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+  };
+  const okRes = await handleAiRequest(req("POST", "/api/ai/test", {}), testStore, {}, mockOkTestFetch);
+  assert.equal(okRes.status, 200);
+  assert.equal(Object.hasOwn(testSentBody, "temperature"), false);
+  const okBody = await okRes.json();
+  assert.equal(okBody.ok, true);
+  assert.equal(okBody.model, "kimi-k3");
+  assert.equal(okBody.reply, "OK.");
+  assert.ok(okBody.latencyMs >= 1);
+
+  const mockFailTestFetch = async () =>
+    new Response(JSON.stringify({ error: { message: "bad model id" } }), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    });
+  const failRes = await handleAiRequest(req("POST", "/api/ai/test", {}), testStore, {}, mockFailTestFetch);
+  assert.equal(failRes.status, 502);
+  const failBody = await failRes.json();
+  assert.equal(failBody.ok, false);
+  assert.match(failBody.error, /HTTP 400: bad model id/);
+}
+
 console.log("PASS  AI config panel & server-side Writing scorer tests");

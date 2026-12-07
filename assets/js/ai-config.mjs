@@ -48,6 +48,19 @@ export async function fetchProviderModels(payload, fetchFn = fetch) {
   return Array.isArray(data.models) ? data.models : [];
 }
 
+export async function testAiConnection(payload, fetchFn = fetch) {
+  const res = await fetchFn("./api/ai/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload || {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Connection test failed (HTTP ${res.status}).`);
+  }
+  return data;
+}
+
 export async function scoreWritingComposition(payload, fetchFn = fetch) {
   const res = await fetchFn("./api/writing/score", {
     method: "POST",
@@ -232,7 +245,10 @@ export function renderAiConfigHtml({
           </div>
         </div>
 
+        <div id="ai-test-result" class="ai-test-result" aria-live="polite"></div>
+
         <div class="ai-config-actions">
+          <button type="button" class="btn btn-outline" data-action="ai-test-connection">Test connection</button>
           <button type="submit" class="btn btn-primary">Save settings</button>
         </div>
       </form>

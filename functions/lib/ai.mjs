@@ -323,6 +323,74 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
       return json({ models });
     }
 
+    if (pathname === "/api/ai/test" && method === "POST") {
+      const payload = await readJsonBody(request);
+      const existing = (await aiStore.getConfig()) || emptyAiConfig();
+      const rawKey = typeof payload.apiKey === "string" && !payload.apiKey.includes("•") ? payload.apiKey.trim() : "";
+      const apiKey = rawKey || existing.apiKey || String(env.KIMI_API_KEY || "").trim();
+      const baseUrl = normalizeBaseUrl(payload.baseUrl !== undefined ? payload.baseUrl : existing.baseUrl);
+      const retryPolicy = normalizeRetryPolicy(payload.retryPolicy || existing.retryPolicy);
+      const model = String(
+        payload.model || existing.activeModelId || (existing.models && existing.models[0] && existing.models[0].id) || ""
+      ).trim();
+
+      if (!apiKey || !baseUrl || !model) {
+        return json(
+          { ok: false, error: "Enter an API key, Base URL, and at least one model before testing." },
+          400
+        );
+      }
+
+      const startedAt = Date.now();
+      let upstream;
+      try {
+        upstream = await fetchWithRetry(
+          fetchFn,
+          `${baseUrl}/chat/completions`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              messages: [{ role: "user", content: "Reply with OK." }],
+            }),
+          },
+          retryPolicy
+        );
+      } catch {
+        return json(
+          {
+            ok: false,
+            error: "Could not reach the configured AI provider. Check your Base URL and network.",
+          },
+          502
+        );
+      }
+
+      if (!upstream.ok) {
+        const errBody = await upstream.json().catch(() => null);
+        const detail = String(errBody?.error?.message || errBody?.message || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 240);
+        return json(
+          {
+            ok: false,
+            error: `Connection test failed (provider returned HTTP ${upstream.status}${detail ? `: ${detail}` : ""}).`,
+          },
+          502
+        );
+      }
+
+      const completion = await upstream.json().catch(() => null);
+      const reply = extractMessageText(completion).replace(/\s+/g, " ").trim().slice(0, 120);
+      const latencyMs = Math.max(1, Date.now() - startedAt);
+      return json({ ok: true, model, latencyMs, reply });
+    }
+
     if (pathname === "/api/writing/score" && method === "POST") {
       const payload = await readJsonBody(request);
       const existing = (await aiStore.getConfig()) || emptyAiConfig();

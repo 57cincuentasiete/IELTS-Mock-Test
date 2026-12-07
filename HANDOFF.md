@@ -2,6 +2,16 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Add Test connection to AI Scoring Config)
+
+- Added `POST /api/ai/test` (`functions/lib/ai.mjs`) to verify the configured or
+  in-form API key, Base URL, retry policy, and selected model against
+  `/chat/completions` and return `{ ok, model, latencyMs, reply }` (or
+  actionable upstream error details).
+- Added **Test connection** button and `#ai-test-result` live status banner to
+  **AI Scoring Config** (`assets/js/ai-config.mjs`, `assets/js/app.mjs`,
+  `assets/css/style.css`).
+
 ## 2026-12-06 — Antigravity (Fix HTTP 502 / Moonshot temperature compatibility)
 
 - Removed hardcoded `temperature: 0.2` from `POST /api/writing/score`

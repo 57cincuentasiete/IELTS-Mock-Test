@@ -52,6 +52,7 @@ import {
   fetchAiConfig,
   saveAiConfig,
   fetchProviderModels,
+  testAiConnection,
   scoreWritingComposition,
 } from "./ai-config.mjs";
 
@@ -1686,6 +1687,37 @@ function bindSettingsEvents(backHash) {
           errorMessage: err && err.message ? err.message : "Could not fetch models.",
         });
         bindSettingsEvents(backHash);
+      }
+    });
+  }
+
+  const testBtn = form.querySelector('[data-action="ai-test-connection"]');
+  if (testBtn) {
+    testBtn.addEventListener("click", async () => {
+      const draft = readSettingsFormState();
+      const model = draft.activeModelId || (draft.models[0] && draft.models[0].id) || "";
+      const resultBox = document.getElementById("ai-test-result");
+      testBtn.disabled = true;
+      if (resultBox) {
+        resultBox.innerHTML = `<div class="message info" role="status">Testing connection${model ? ` with ${escapeHtml(model)}` : ""}…</div>`;
+      }
+      try {
+        const res = await testAiConnection({
+          apiKey: draft.pendingApiKey || undefined,
+          baseUrl: draft.baseUrl,
+          retryPolicy: draft.retryPolicy,
+          model,
+        });
+        if (resultBox) {
+          const replyNote = res.reply ? ` Reply: "${escapeHtml(res.reply)}"` : "";
+          resultBox.innerHTML = `<div class="message ai-test-ok" role="status">Connected to <strong>${escapeHtml(res.model)}</strong> (${escapeHtml(res.latencyMs)} ms).${replyNote}</div>`;
+        }
+      } catch (err) {
+        if (resultBox) {
+          resultBox.innerHTML = `<div class="message error" role="alert">${escapeHtml((err && err.message) || "Connection test failed.")}</div>`;
+        }
+      } finally {
+        testBtn.disabled = false;
       }
     });
   }

@@ -3493,6 +3493,18 @@ a.parallel-mode-tab:hover {
 .ai-config-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ai-test-result:empty {
+  display: none;
+}
+
+.message.ai-test-ok {
+  background: #edf7f0;
+  border: 1px solid #b7dfc4;
+  color: #1f6a37;
 }
 
 .result-criteria-grid {
