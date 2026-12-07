@@ -2,6 +2,14 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Strict official IELTS Writing rubric)
+
+- Upgraded the `POST /api/writing/score` examiner system prompt
+  (`functions/lib/ai.mjs`) to enforce official IELTS Academic Writing Band
+  Descriptors (0–9 anchor rules, Task 1 overview / Task 2 position caps,
+  under-length penalties, `(Task1 + 2 * Task2) / 3` weighting & `.25`/`.75`
+  rounding, zero grade inflation, and prompt-injection guard).
+
 ## 2026-12-06 — Antigravity (API-key security hardening)
 
 - Hardened `functions/lib/ai.mjs` against API-key exfiltration and leakage:
