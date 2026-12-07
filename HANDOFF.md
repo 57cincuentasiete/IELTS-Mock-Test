@@ -2,6 +2,17 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (CD-IELTS MCQ typesets and radio form)
+
+- Refined Listening and Reading MCQ layout and typography (`assets/js/listening.mjs`,
+  `assets/js/reading.mjs`, `assets/css/style.css`) to match the CD-IELTS paper layout:
+  - Plain inactive question numbers with a thin rounded blue border only on the
+    active question (`.gel-qnum.current`), shared across Listening and Reading.
+  - Clean 2-column Listening MCQ grid with generous spacing, non-bold stems,
+    non-italic group instructions, and custom minimal circular radio buttons.
+  - Stripped redundant leading `A`/`B`/`C`/`D` option prefixes from MCQ radio
+    labels while keeping `value="A"`..`"D"` intact for marking.
+
 ## 2026-12-06 — Antigravity (Two-level Resource Library catalogues)
 
 - Redesigned the Resource Library (`#library`) in `assets/js/library.mjs`,

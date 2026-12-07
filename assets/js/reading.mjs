@@ -41,6 +41,13 @@ function findQuestionDef(content, partIndex, number) {
   return null;
 }
 
+function stripOptionPrefix(option, letter) {
+  const text = String(option || "").trim();
+  const re = new RegExp(`^${letter}(?:[.):]?\\s+)(.+)$`);
+  const match = text.match(re);
+  return match ? match[1].trim() : text;
+}
+
 function controlHtml(def, n, value) {
   const type = def ? def.group.type : "gap";
 
@@ -48,11 +55,11 @@ function controlHtml(def, n, value) {
     const opts =
       def.group.options ||
       (type === "yesno" ? ["YES", "NO", "NOT GIVEN"] : ["TRUE", "FALSE", "NOT GIVEN"]);
-    return `<div class="gel-choices">${opts
+    return `<div class="gel-choices" role="radiogroup" aria-label="Question ${n} choices">${opts
       .map(
         (o) => `<label class="gel-choice">
           <input type="radio" class="answer" name="q-${n}" value="${esc(o)}" data-q-input="${n}" ${value === o ? "checked" : ""}>
-          <span>${esc(o)}</span>
+          <span class="gel-choice-text">${esc(o)}</span>
         </label>`
       )
       .join("")}</div>`;
@@ -60,12 +67,13 @@ function controlHtml(def, n, value) {
 
   if (type === "mcq") {
     const opts = (def.q && def.q.options) || [];
-    return `<div class="gel-choices">${opts
+    return `<div class="gel-choices" role="radiogroup" aria-label="Question ${n} choices">${opts
       .map((o, i) => {
         const letter = String.fromCharCode(65 + i);
+        const labelText = stripOptionPrefix(o, letter);
         return `<label class="gel-choice">
           <input type="radio" class="answer" name="q-${n}" value="${letter}" data-q-input="${n}" ${value === letter ? "checked" : ""}>
-          <span>${esc(o)}</span>
+          <span class="gel-choice-text">${esc(labelText)}</span>
         </label>`;
       })
       .join("")}</div>`;
@@ -92,13 +100,15 @@ function cardHtml(exam, partIndex, n, def) {
   const raw = def && def.q && def.q.text ? String(def.q.text) : "";
   const input = `<input type="text" class="answer-input" autocomplete="off" data-q-input="${n}" value="${esc(value || "")}" aria-label="Answer for question ${n}">`;
   const isGap = !def || def.group.type === "gap";
+  const current = n === exam.currentQuestion ? " current" : "";
+  const numBadge = `<span class="gel-qnum gel-rq-num${current}" data-qnum="${n}">${n}</span>`;
   let body = "";
   if (isGap && /_{3,}/.test(raw)) {
-    body = `<p class="gel-rq-stem"><span class="gel-rq-num">${n}</span> <span>${esc(raw).replace(/_{3,}/, input)}</span></p>`;
+    body = `<p class="gel-rq-stem">${numBadge} <span class="gel-stem-text">${esc(raw).replace(/_{3,}/, input)}</span></p>`;
   } else if (isGap) {
-    body = `<p class="gel-rq-stem"><span class="gel-rq-num">${n}</span> <span>${esc(raw)}</span></p>${input}`;
+    body = `<p class="gel-rq-stem">${numBadge} <span class="gel-stem-text">${esc(raw)}</span></p>${input}`;
   } else {
-    body = `<p class="gel-rq-stem"><span class="gel-rq-num">${n}</span> <span>${esc(raw)}</span></p>${controlHtml(def, n, value)}`;
+    body = `<p class="gel-rq-stem">${numBadge} <span class="gel-stem-text">${esc(raw)}</span></p>${controlHtml(def, n, value)}`;
   }
   return `<article id="q-slot-${n}" class="gel-rq" data-q="${n}" data-part="${partIndex}">${body}</article>`;
 }

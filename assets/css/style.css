@@ -2657,49 +2657,71 @@ body.in-exam #site-footer {
 }
 
 .gel-part-card {
-  margin: 18px 22px 4px;
-  padding: 14px 18px 12px;
+  margin: 16px 24px 8px;
+  padding: 14px 20px;
   border: 1px solid #d5d5d5;
   border-radius: 6px;
-  background: #f7f7f7;
+  background: #f5f5f5;
 }
 
 .gel-part-card h1 {
   margin: 0 0 6px;
-  font-size: 28px;
-  font-weight: 500;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: #222222;
 }
 
 .gel-part-card p {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
+  color: #333333;
 }
 
 .gel-group {
-  padding: 4px 28px 8px;
+  padding: 12px 32px 24px;
 }
 
 .gel-group h2 {
-  margin: 16px 0 6px;
-  font-size: 18px;
+  margin: 10px 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #1a1a1a;
 }
 
 .gel-instruction {
-  margin: 0 0 12px;
+  margin: 0 0 24px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #222222;
 }
 
 .gel-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 48px;
-  row-gap: 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 56px;
+  row-gap: 28px;
+  align-items: start;
+}
+
+.gel-group[data-group-type="mcq"] .gel-grid {
+  row-gap: 32px;
 }
 
 .gel-stem {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: 0 0 8px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #222222;
+}
+
+.gel-stem-text {
+  min-width: 0;
 }
 
 .gel-qnum {
@@ -2709,28 +2731,70 @@ body.in-exam #site-footer {
   justify-content: center;
   width: 22px;
   height: 22px;
-  border: 1px solid #b5b5b5;
+  margin-top: 1px;
+  border: 1.5px solid transparent;
+  border-radius: 3px;
   font-size: 14px;
+  font-weight: 400;
   line-height: 1;
+  color: #222222;
 }
 
 .gel-qnum.current {
-  border: 2px solid #2f6fed;
+  border-color: #4a90e2;
 }
 
 .gel-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   margin: 0;
+  padding-left: 28px;
 }
 
 .gel-choice {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin: 4px 0 4px 30px;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: #222222;
+  cursor: pointer;
 }
 
-.gel-choice input {
-  margin-top: 3px;
+.gel-choice input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin: 4px 0 0;
+  border: 1.5px solid #8c8c8c;
+  border-radius: 50%;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.gel-choice:hover input[type="radio"] {
+  border-color: #4a90e2;
+}
+
+.gel-choice input[type="radio"]:checked {
+  border-color: #2f6fed;
+  background: #2f6fed;
+  box-shadow: inset 0 0 0 3px #ffffff;
+}
+
+.gel-choice input[type="radio"]:focus-visible {
+  outline: 2px solid #4a90e2;
+  outline-offset: 2px;
+}
+
+.gel-choice-text {
+  min-width: 0;
 }
 
 .gel-q .answer-input,
@@ -2838,21 +2902,45 @@ body.in-exam #site-footer {
 }
 
 .gel-rq {
-  margin: 0 0 20px;
+  margin: 0 0 24px;
 }
 
 .gel-rq-stem {
-  margin: 0 0 8px;
-  font-weight: 700;
-  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #222222;
 }
 
 .gel-rq-num {
-  margin-right: 8px;
+  margin-right: 0;
+}
+
+.gel-reading-split .q-group-heading {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.gel-reading-split .q-group-instruction {
+  margin: 0 0 20px;
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #222222;
+}
+
+.gel-reading-split .gel-choices {
+  padding-left: 28px;
 }
 
 .gel-reading-split .gel-choice {
-  margin-left: 22px;
+  margin: 0;
   font-weight: 400;
 }
 
@@ -2860,7 +2948,7 @@ body.in-exam #site-footer {
 .gel-reading-split .answer-select {
   display: block;
   width: min(100%, 280px);
-  margin: 4px 0 0 22px;
+  margin: 4px 0 0 30px;
 }
 
 .gel-writing-split .exam-pane {

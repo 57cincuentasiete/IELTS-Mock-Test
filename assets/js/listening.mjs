@@ -57,6 +57,13 @@ function gapLine(exam, n, text) {
   </article>`;
 }
 
+function stripOptionPrefix(option, letter) {
+  const text = String(option || "").trim();
+  const re = new RegExp(`^${letter}(?:[.):]?\\s+)(.+)$`);
+  const match = text.match(re);
+  return match ? match[1].trim() : text;
+}
+
 function choiceBlock(exam, n, text, options, mode) {
   const value = answerValue(exam, n);
   let controls = "";
@@ -71,18 +78,19 @@ function choiceBlock(exam, n, text, options, mode) {
         .join("")}
     </select>`;
   } else {
-    controls = `<div class="gel-choices">${options
+    controls = `<div class="gel-choices" role="radiogroup" aria-label="Question ${n} choices">${options
       .map((option, index) => {
         const letter = mode === "plain" ? String(option) : String.fromCharCode(65 + index);
+        const labelText = mode === "mcq" ? stripOptionPrefix(option, letter) : String(option);
         return `<label class="gel-choice">
           <input type="radio" class="answer" name="q-${n}" value="${esc(letter)}" data-q-input="${n}" data-question-id="${n}" ${value === letter ? "checked" : ""}>
-          <span>${esc(option)}</span>
+          <span class="gel-choice-text">${esc(labelText)}</span>
         </label>`;
       })
       .join("")}</div>`;
   }
   return `<article id="q-slot-${n}" class="gel-q" data-q="${n}">
-    <p class="gel-stem">${numberBox(exam, n)} <span>${esc(text || "")}</span></p>
+    <p class="gel-stem">${numberBox(exam, n)} <span class="gel-stem-text">${esc(text || "")}</span></p>
     ${controls}
   </article>`;
 }
@@ -117,7 +125,7 @@ function groupBlock(exam, part, group) {
     })
     .join("");
   return {
-    html: `<section class="gel-group">
+    html: `<section class="gel-group" data-group-type="${esc(group.type || "gap")}">
       <h2>${esc(heading)}</h2>
       ${group.instruction ? `<p class="gel-instruction">${esc(group.instruction)}</p>` : ""}
       ${optionList}

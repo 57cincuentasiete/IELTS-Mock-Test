@@ -198,6 +198,33 @@ assert.match(listeningPart1, /Questions 1 - 6/);
 assert.match(listeningPart1, /Choose the correct answer\./);
 assert.match(listeningPart1, /Listen and answer questions 1 - 10\./);
 assert.ok(!/style="/.test(listeningPart1), "Listening markup stays free of inline styles");
+const prefixedMcqExam = {
+  content: {
+    module: "listening",
+    parts: [
+      {
+        index: 1,
+        groups: [
+          {
+            type: "mcq",
+            heading: "Questions 1–2",
+            instruction: "Choose the correct answer.",
+            questions: [
+              { number: 1, text: "First item", options: ["A travel expenses", "B meals", "C lodging"] },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  answers: {},
+  flagged: new Set(),
+  currentQuestion: 1,
+};
+const prefixedMcqHtml = renderListeningWorkspaceHtml(prefixedMcqExam, MODULES.listening.parts[0]);
+assert.match(prefixedMcqHtml, /value="A"[^>]*>\s*<span class="gel-choice-text">travel expenses<\/span>/);
+assert.match(prefixedMcqHtml, /value="B"[^>]*>\s*<span class="gel-choice-text">meals<\/span>/);
+assert.match(prefixedMcqHtml, /gel-qnum current/);
 assert.match(listeningHtml, /Practice script/);
 const listeningTail = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[3]);
 assert.match(listeningTail, /id="q-slot-40"/);
