@@ -3,7 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createFileStore } from "../functions/lib/file-store.mjs";
-import { handleContentRequest } from "../functions/lib/http.mjs";
+import { createFileAiStore } from "../functions/lib/ai-store.mjs";
+import { handleAiRequest } from "../functions/lib/ai.mjs";
+import { apiPathname, handleContentRequest } from "../functions/lib/http.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -38,6 +40,7 @@ function securityHeaders() {
 
 const SECURITY = securityHeaders();
 const contentStore = createFileStore(path.join(ROOT, ".data", "library"));
+const aiStore = createFileAiStore(path.join(ROOT, ".data", "library"));
 
 function readRaw(req) {
   return new Promise((resolve, reject) => {
@@ -78,7 +81,12 @@ const server = http.createServer(async (req, res) => {
         headers,
         body: req.method === "GET" || req.method === "HEAD" ? undefined : new Uint8Array(raw),
       });
-      await send(res, await handleContentRequest(request, contentStore));
+      const apiPath = apiPathname(url);
+      const response =
+        apiPath.startsWith("/api/ai/") || apiPath === "/api/writing/score"
+          ? await handleAiRequest(request, aiStore, process.env)
+          : await handleContentRequest(request, contentStore);
+      await send(res, response);
     } catch (err) {
       console.error(JSON.stringify({ event: "dev_api", message: String(err && err.message) }));
       res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8", ...SECURITY });

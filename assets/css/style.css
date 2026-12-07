@@ -3350,3 +3350,154 @@ a.parallel-mode-tab:hover {
   display: flex;
   justify-content: flex-end;
 }
+
+/* ---------- AI Scoring Config Panel & Writing Result Comments ---------- */
+
+.ai-config-page {
+  padding-top: 26px;
+  padding-bottom: 54px;
+}
+
+.ai-config-card {
+  background: var(--bg-surface);
+  box-shadow: var(--card-shadow);
+  border-top: 4px solid var(--btn-primary);
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ai-config-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #eef1f3;
+}
+
+.ai-config-section:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.ai-section-heading {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.ai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-field-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.ai-key-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ai-key-saved {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f7a3d;
+}
+
+.ai-key-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.ai-models-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ai-models-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.ai-models-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-models-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-model-row {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-light);
+  background: #fafcfd;
+}
+
+.ai-model-active {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.ai-models-empty {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-subtle);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.ai-models-footer {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.ai-config-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.result-comments {
+  margin: 14px 0 18px;
+  padding-left: 20px;
+  color: var(--text-main);
+  line-height: 1.55;
+}
+
+.result-comments li + li {
+  margin-top: 6px;
+}
+
+@media (max-width: 640px) {
+  .ai-model-row {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .ai-model-label {
+    grid-column: 2 / 3;
+  }
+}

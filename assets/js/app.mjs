@@ -44,6 +44,14 @@ import {
 } from "./log.mjs";
 import { collectAnswerKey, scorePaper } from "./score.mjs";
 import { renderResultHtml } from "./result.mjs";
+import {
+  renderAiConfigEntranceHtml,
+  renderAiConfigHtml,
+  fetchAiConfig,
+  saveAiConfig,
+  fetchProviderModels,
+  scoreWritingComposition,
+} from "./ai-config.mjs";
 
 function resolveSet(bookNumber, setNumber) {
   return getTestSet(bookNumber, setNumber);
@@ -107,6 +115,8 @@ const state = {
   exam: null,
   timerInterval: null,
   fontScale: "md", // "md" | "lg" | "xl"
+  aiConfig: null,
+  lastWritingSubmission: null,
 };
 
 function escapeHtml(value) {
@@ -219,6 +229,9 @@ function parseRoute(hash) {
   if (clean === "library") {
     return { view: "library" };
   }
+  if (clean === "settings") {
+    return { view: "settings" };
+  }
   if (clean === "log" || clean === "log/time") {
     return { view: "log", mode: "time" };
   }
@@ -247,7 +260,7 @@ function parseRoute(hash) {
   if (fixtureResult) {
     return { view: "fixture-result", moduleKey: fixtureResult[1] };
   }
-  const resultMatch = clean.match(/^result\/(\d+)\/(\d+)\/(listening|reading)$/);
+  const resultMatch = clean.match(/^result\/(\d+)\/(\d+)\/(listening|reading|writing)$/);
   if (resultMatch) {
     const set = getTestSet(resultMatch[1], resultMatch[2]);
     if (set) {
@@ -531,6 +544,7 @@ function renderBoardView() {
   root.innerHTML = `
     <div class="container board-page">
       ${renderLibraryEntranceHtml()}
+      ${renderAiConfigEntranceHtml()}
       ${renderExerciseLogEntryHtml(loadLogAttempts().length)}
       <!-- Two Parallel Modes Bar -->
       <nav class="parallel-modes-bar" role="tablist" aria-label="Browse mode">
@@ -1253,13 +1267,33 @@ document.addEventListener("click", (e) => {
   if (action === "finish-test") {
     const exam = state.exam;
     const markable = exam && (exam.moduleKey === "listening" || exam.moduleKey === "reading");
+    const scorableWriting = exam && exam.moduleKey === "writing";
     const message = markable
       ? "You have selected to end this test. Your answers will be marked. Click OK to finish, or Cancel to return to the questions."
-      : "You have selected to end this test. Click OK to finish, or Cancel to return to the questions.";
+      : scorableWriting
+        ? "You have selected to end this test. Your composition will be sent for practice scoring if AI Scoring Config is set up. Click OK to finish, or Cancel to return to the editor."
+        : "You have selected to end this test. Click OK to finish, or Cancel to return to the questions.";
     const back = btn.dataset.href || "#board/catalogue";
     if (window.confirm(message)) {
       const marked = markable ? scorePaper(exam.moduleKey, exam.answers, collectAnswerKey(exam.content)) : null;
       if (exam) {
+        if (scorableWriting) {
+          const contentTasks = (exam.content && Array.isArray(exam.content.tasks)) ? exam.content.tasks : [];
+          state.lastWritingSubmission = {
+            bookNumber: exam.bookNumber,
+            setNumber: exam.setNumber,
+            paperTitle: (resolveSet(exam.bookNumber, exam.setNumber) || {}).fullTitle || "",
+            tasks: MODULES.writing.parts.map((part) => {
+              const t = contentTasks.find((item) => item.index === part.index);
+              return {
+                index: part.index,
+                minWords: (t && t.minWords) || part.minWords,
+                prompt: (t && t.prompt) || part.instruction,
+                text: String(exam.answers[part.index] || ""),
+              };
+            }),
+          };
+        }
         try {
           rememberFinish(globalThis.localStorage, {
             bookNumber: exam.bookNumber,
@@ -1273,10 +1307,10 @@ document.addEventListener("click", (e) => {
         }
         saveAttempt(buildAttempt(state.exam));
       }
-      const target = markable
+      const target = markable || scorableWriting
         ? `#result/${exam.bookNumber}/${exam.setNumber}/${exam.moduleKey}`
         : back;
-      if (markable) stopExamTimer();
+      if (markable || scorableWriting) stopExamTimer();
       if (window.location.hash !== target) {
         window.location.hash = target;
       } else {
@@ -1419,7 +1453,214 @@ function openMarkedResult() {
   if (window.location.hash !== target) window.location.hash = target;
 }
 
-function renderScoreResult(bookNumber, setNumber, moduleKey) {
+function readSettingsFormState() {
+  const form = document.getElementById("ai-config-form");
+  if (!form) return state.aiConfig || { hasApiKey: false, maskedApiKey: "", baseUrl: "", retryPolicy: "default", models: [], activeModelId: "" };
+  const apiKeyInput = form.querySelector('[name="apiKey"]');
+  const baseUrlInput = form.querySelector('[name="baseUrl"]');
+  const retrySelect = form.querySelector('[name="retryPolicy"]');
+  const rows = [...form.querySelectorAll(".ai-model-row")];
+  const models = [];
+  let activeModelId = "";
+  for (const row of rows) {
+    const id = String(row.querySelector('[name="modelId"]')?.value || "").trim();
+    const label = String(row.querySelector('[name="modelLabel"]')?.value || "").trim();
+    const radio = row.querySelector('[name="activeModel"]');
+    if (id) {
+      models.push({ id, label: label || id });
+      if (radio && radio.checked) activeModelId = id;
+    }
+  }
+  if (!activeModelId && models.length > 0) activeModelId = models[0].id;
+  return {
+    ...(state.aiConfig || {}),
+    pendingApiKey: apiKeyInput ? apiKeyInput.value.trim() : "",
+    baseUrl: baseUrlInput ? baseUrlInput.value.trim() : "",
+    retryPolicy: retrySelect ? retrySelect.value : "default",
+    models,
+    activeModelId,
+  };
+}
+
+function bindSettingsEvents(backHash) {
+  const form = document.getElementById("ai-config-form");
+  if (!form) return;
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const draft = readSettingsFormState();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const saved = await saveAiConfig({
+        apiKey: draft.pendingApiKey || undefined,
+        baseUrl: draft.baseUrl,
+        retryPolicy: draft.retryPolicy,
+        models: draft.models,
+        activeModelId: draft.activeModelId,
+      });
+      state.aiConfig = saved;
+      root.innerHTML = renderAiConfigHtml({
+        backHash,
+        config: saved,
+        statusMessage: "AI Scoring Config saved.",
+      });
+      bindSettingsEvents(backHash);
+    } catch (err) {
+      root.innerHTML = renderAiConfigHtml({
+        backHash,
+        config: draft,
+        errorMessage: err && err.message ? err.message : "Could not save settings.",
+      });
+      bindSettingsEvents(backHash);
+    }
+  });
+
+  const clearBtn = form.querySelector('[data-action="ai-clear-key"]');
+  if (clearBtn) {
+    clearBtn.addEventListener("click", async () => {
+      const draft = readSettingsFormState();
+      clearBtn.disabled = true;
+      try {
+        const saved = await saveAiConfig({
+          clearApiKey: true,
+          baseUrl: draft.baseUrl,
+          retryPolicy: draft.retryPolicy,
+          models: draft.models,
+          activeModelId: draft.activeModelId,
+        });
+        state.aiConfig = saved;
+        root.innerHTML = renderAiConfigHtml({
+          backHash,
+          config: saved,
+          statusMessage: "Saved API key cleared.",
+        });
+        bindSettingsEvents(backHash);
+      } catch (err) {
+        root.innerHTML = renderAiConfigHtml({
+          backHash,
+          config: draft,
+          errorMessage: err && err.message ? err.message : "Could not clear API key.",
+        });
+        bindSettingsEvents(backHash);
+      }
+    });
+  }
+
+  const addBtn = form.querySelector('[data-action="ai-add-model"]');
+  if (addBtn) {
+    addBtn.addEventListener("click", () => {
+      const draft = readSettingsFormState();
+      draft.models = [...draft.models, { id: "", label: "" }];
+      state.aiConfig = draft;
+      root.innerHTML = renderAiConfigHtml({ backHash, config: draft });
+      bindSettingsEvents(backHash);
+    });
+  }
+
+  form.querySelectorAll('[data-action="ai-remove-model"]').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.index);
+      const draft = readSettingsFormState();
+      draft.models = draft.models.filter((_, i) => i !== idx);
+      if (!draft.models.some((m) => m.id === draft.activeModelId)) {
+        draft.activeModelId = (draft.models[0] && draft.models[0].id) || "";
+      }
+      state.aiConfig = draft;
+      root.innerHTML = renderAiConfigHtml({ backHash, config: draft });
+      bindSettingsEvents(backHash);
+    });
+  });
+
+  const restoreBtn = form.querySelector('[data-action="ai-restore-defaults"]');
+  if (restoreBtn) {
+    restoreBtn.addEventListener("click", async () => {
+      const draft = readSettingsFormState();
+      restoreBtn.disabled = true;
+      try {
+        const saved = await saveAiConfig({
+          clearApiKey: true,
+          baseUrl: "",
+          retryPolicy: "default",
+          models: [],
+          activeModelId: "",
+        });
+        state.aiConfig = saved;
+        root.innerHTML = renderAiConfigHtml({
+          backHash,
+          config: saved,
+          statusMessage: "Restored blank defaults.",
+        });
+        bindSettingsEvents(backHash);
+      } catch (err) {
+        root.innerHTML = renderAiConfigHtml({
+          backHash,
+          config: draft,
+          errorMessage: err && err.message ? err.message : "Could not restore defaults.",
+        });
+        bindSettingsEvents(backHash);
+      }
+    });
+  }
+
+  const fetchBtn = form.querySelector('[data-action="ai-fetch-models"]');
+  if (fetchBtn) {
+    fetchBtn.addEventListener("click", async () => {
+      const draft = readSettingsFormState();
+      fetchBtn.disabled = true;
+      try {
+        const models = await fetchProviderModels({
+          apiKey: draft.pendingApiKey || undefined,
+          baseUrl: draft.baseUrl,
+          retryPolicy: draft.retryPolicy,
+        });
+        draft.models = models;
+        if (!models.some((m) => m.id === draft.activeModelId)) {
+          draft.activeModelId = (models[0] && models[0].id) || "";
+        }
+        state.aiConfig = draft;
+        root.innerHTML = renderAiConfigHtml({
+          backHash,
+          config: draft,
+          statusMessage: `Loaded ${models.length} model${models.length === 1 ? "" : "s"} from provider. Click Save settings to keep them.`,
+        });
+        bindSettingsEvents(backHash);
+      } catch (err) {
+        root.innerHTML = renderAiConfigHtml({
+          backHash,
+          config: draft,
+          errorMessage: err && err.message ? err.message : "Could not fetch models.",
+        });
+        bindSettingsEvents(backHash);
+      }
+    });
+  }
+}
+
+async function renderSettingsView() {
+  stopExamTimer();
+  state.exam = null;
+  document.body.classList.remove("in-exam");
+  const backHash = boardHash();
+  root.innerHTML = renderAiConfigHtml({ backHash, config: state.aiConfig });
+  try {
+    const config = await fetchAiConfig();
+    if (parseRoute(window.location.hash).view !== "settings") return;
+    state.aiConfig = config;
+    root.innerHTML = renderAiConfigHtml({ backHash, config });
+    bindSettingsEvents(backHash);
+  } catch (err) {
+    if (parseRoute(window.location.hash).view !== "settings") return;
+    root.innerHTML = renderAiConfigHtml({
+      backHash,
+      config: state.aiConfig,
+      errorMessage: err && err.message ? err.message : "Could not load AI config.",
+    });
+    bindSettingsEvents(backHash);
+  }
+}
+
+async function renderScoreResult(bookNumber, setNumber, moduleKey) {
   stopExamTimer();
   document.body.classList.remove("in-exam");
   const set = resolveSet(bookNumber, setNumber);
@@ -1429,6 +1670,76 @@ function renderScoreResult(bookNumber, setNumber, moduleKey) {
     exam.bookNumber === bookNumber &&
     exam.setNumber === setNumber &&
     exam.moduleKey === moduleKey;
+
+  if (moduleKey === "writing") {
+    const submission = state.lastWritingSubmission;
+    const hasSub =
+      submission &&
+      submission.bookNumber === bookNumber &&
+      submission.setNumber === setNumber;
+    const requestHash = window.location.hash;
+
+    if (!hasSub) {
+      root.innerHTML = renderResultHtml({
+        moduleKey,
+        moduleTitle: MODULES[moduleKey].title,
+        paperTitle: set ? set.fullTitle : "",
+        result: null,
+        unavailableMessage: "No writing composition found to score. Open Writing and finish a composition first.",
+        backHash: `#set/${bookNumber}/${setNumber}`,
+        boardHash: boardHash(),
+      });
+      return;
+    }
+
+    root.innerHTML = renderResultHtml({
+      moduleKey,
+      moduleTitle: MODULES[moduleKey].title,
+      paperTitle: submission.paperTitle || (set ? set.fullTitle : ""),
+      loading: true,
+      backHash: `#set/${bookNumber}/${setNumber}`,
+      boardHash: boardHash(),
+    });
+
+    try {
+      const result = await scoreWritingComposition({ tasks: submission.tasks });
+      if (window.location.hash !== requestHash) return;
+      try {
+        rememberFinish(globalThis.localStorage, {
+          bookNumber,
+          setNumber,
+          moduleKey,
+          finishedAt: new Date().toISOString(),
+          band: result && result.marked ? result.band : null,
+        });
+      } catch {
+        /* ignore storage errors */
+      }
+      root.innerHTML = renderResultHtml({
+        moduleKey,
+        moduleTitle: MODULES[moduleKey].title,
+        paperTitle: submission.paperTitle || (set ? set.fullTitle : ""),
+        result,
+        backHash: `#set/${bookNumber}/${setNumber}`,
+        boardHash: boardHash(),
+      });
+    } catch (err) {
+      if (window.location.hash !== requestHash) return;
+      root.innerHTML = renderResultHtml({
+        moduleKey,
+        moduleTitle: MODULES[moduleKey].title,
+        paperTitle: submission.paperTitle || (set ? set.fullTitle : ""),
+        result: null,
+        unavailableMessage:
+          (err && err.message) ||
+          "Writing scoring is unavailable. Configure your API key, Base URL, and model in AI Scoring Config.",
+        backHash: `#set/${bookNumber}/${setNumber}`,
+        boardHash: boardHash(),
+      });
+    }
+    return;
+  }
+
   const result = same ? scorePaper(moduleKey, exam.answers, collectAnswerKey(exam.content)) : null;
   root.innerHTML = renderResultHtml({
     moduleKey,
@@ -1481,6 +1792,9 @@ async function renderRoute() {
   } else if (route.view === "library") {
     window.scrollTo(0, 0);
     renderLibraryView();
+  } else if (route.view === "settings") {
+    window.scrollTo(0, 0);
+    await renderSettingsView();
   } else if (route.view === "prep") {
     window.scrollTo(0, 0);
     renderPrepView(route.bookNumber, route.setNumber, route.moduleKey);
@@ -1489,7 +1803,7 @@ async function renderRoute() {
     renderLogView(route.mode);
   } else if (route.view === "result") {
     window.scrollTo(0, 0);
-    renderScoreResult(route.bookNumber, route.setNumber, route.moduleKey);
+    await renderScoreResult(route.bookNumber, route.setNumber, route.moduleKey);
   } else if (route.view === "fixture-result") {
     window.scrollTo(0, 0);
     await renderFixtureResult(route.moduleKey);

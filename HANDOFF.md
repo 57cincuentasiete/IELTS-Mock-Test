@@ -2,6 +2,23 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (AI Scoring Config panel & Writing scorer)
+
+- Replaced fixed Kimi config with a user-configurable **AI Scoring Config** panel
+  at `#settings` (`assets/js/ai-config.mjs`) with an entrance on the main board
+  and footer. All fields start blank waiting for the user to fill:
+  - **API key** (stored server-side in D1 `ai_settings` / local `.data/library/ai-settings.json`,
+    never returned in plaintext; displays masked preview + `"Use the existing saved API key."`).
+  - **Base URL**, **Retry policy** (`default`, `none`, `aggressive`), and
+    **Models** catalog (**Restore defaults**, **Fetch available models**, **+ Add model**).
+- Added server-side endpoints (`functions/lib/ai.mjs`, `functions/lib/ai-store.mjs`)
+  routed in `functions/api/[[path]].js` and `scripts/dev-server.mjs`:
+  `GET/PUT /api/ai/config`, `POST /api/ai/models`, and `POST /api/writing/score`.
+- Wired **Finish test** on Writing (`assets/js/app.mjs`, `assets/js/result.mjs`)
+  to score compositions via `/api/writing/score` and display the **Practice band**,
+  short **comments**, and the disclaimer `"This is practice feedback, not an official IELTS mark."`
+  (or a clear unavailable message linking to `#settings` when unconfigured).
+
 ## 2026-12-06 — Antigravity (Cloudflare D1/R2 bindings + Resource Library & Exam API wiring)
 
 - Provisioned Cloudflare D1 database `ielts-content` (`8001f1c4-39cb-4635-a582-3311ac83af0d`),

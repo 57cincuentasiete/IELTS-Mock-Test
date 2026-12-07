@@ -1,0 +1,328 @@
+// Server-side AI configuration store & OpenAI-compatible Writing scorer.
+// API keys are stored server-side only and are never returned to the browser.
+
+import { apiPathname } from "./http.mjs";
+import { httpError } from "./validate.mjs";
+
+const JSON_HEADERS = {
+  "content-type": "application/json; charset=utf-8",
+  "cache-control": "no-store",
+  "x-content-type-options": "nosniff",
+};
+
+export const RETRY_POLICIES = ["default", "none", "aggressive"];
+export const PRACTICE_DISCLAIMER = "This is practice feedback, not an official IELTS mark.";
+
+export function emptyAiConfig() {
+  return {
+    apiKey: "",
+    baseUrl: "",
+    retryPolicy: "default",
+    models: [],
+    activeModelId: "",
+    updatedAt: 0,
+  };
+}
+
+export function maskApiKey(key) {
+  const raw = String(key || "").trim();
+  if (!raw) return "";
+  if (raw.length <= 10) return "•".repeat(raw.length);
+  const head = raw.slice(0, 8);
+  const tail = raw.slice(-4);
+  return `${head}${"•".repeat(Math.min(24, Math.max(6, raw.length - 12)))}${tail}`;
+}
+
+export function publicAiConfig(config) {
+  const c = { ...emptyAiConfig(), ...(config || {}) };
+  return {
+    hasApiKey: Boolean(String(c.apiKey || "").trim()),
+    maskedApiKey: maskApiKey(c.apiKey),
+    baseUrl: c.baseUrl || "",
+    retryPolicy: RETRY_POLICIES.includes(c.retryPolicy) ? c.retryPolicy : "default",
+    models: Array.isArray(c.models) ? c.models : [],
+    activeModelId: c.activeModelId || "",
+    updatedAt: Number(c.updatedAt) || 0,
+  };
+}
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
+}
+
+function normalizeBaseUrl(raw) {
+  const text = String(raw ?? "").trim().replace(/\/+$/, "");
+  if (!text) return "";
+  let parsed;
+  try {
+    parsed = new URL(text);
+  } catch {
+    throw httpError(400, "Base URL must be a valid http or https URL.");
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw httpError(400, "Base URL must use http or https.");
+  }
+  return text;
+}
+
+function normalizeModels(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const id = String(item.id || "").trim().slice(0, 120);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const label = String(item.label || id).trim().slice(0, 120) || id;
+    out.push({ id, label });
+    if (out.length >= 50) break;
+  }
+  return out;
+}
+
+function normalizeRetryPolicy(value) {
+  const v = String(value || "default").trim().toLowerCase();
+  if (!RETRY_POLICIES.includes(v)) {
+    throw httpError(400, "Retry policy must be default, none, or aggressive.");
+  }
+  return v;
+}
+
+function normalizeBand(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return null;
+  const clamped = Math.min(9, Math.max(0, num));
+  return Math.round(clamped * 2) / 2;
+}
+
+function retryCountFor(policy) {
+  if (policy === "none") return 0;
+  if (policy === "aggressive") return 3;
+  return 2;
+}
+
+async function fetchWithRetry(fetchFn, url, init, policy) {
+  const maxRetries = retryCountFor(policy);
+  let lastError = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      const res = await fetchFn(url, init);
+      const transient = res.status === 429 || (res.status >= 500 && res.status <= 599);
+      if (!transient || attempt === maxRetries) return res;
+    } catch (err) {
+      lastError = err;
+      if (attempt === maxRetries) throw err;
+    }
+  }
+  throw lastError || new Error("Upstream request failed.");
+}
+
+async function readJsonBody(request) {
+  let payload;
+  try {
+    payload = await request.json();
+  } catch {
+    throw httpError(400, "Request body must be valid JSON.");
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw httpError(400, "Request body must be a JSON object.");
+  }
+  return payload;
+}
+
+function extractScoreJson(text) {
+  const raw = String(text || "").trim();
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : raw;
+  const braceStart = candidate.indexOf("{");
+  const braceEnd = candidate.lastIndexOf("}");
+  const slice = braceStart !== -1 && braceEnd > braceStart ? candidate.slice(braceStart, braceEnd + 1) : candidate;
+  const parsed = JSON.parse(slice);
+  const band = normalizeBand(parsed.band);
+  if (band === null) throw new Error("Missing numeric band.");
+  const comments = Array.isArray(parsed.comments)
+    ? parsed.comments.map((c) => String(c || "").trim()).filter(Boolean).slice(0, 6)
+    : parsed.comment
+      ? [String(parsed.comment).trim()]
+      : [];
+  return { band, comments };
+}
+
+export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetch) {
+  const url = new URL(request.url);
+  const pathname = apiPathname(url);
+  const method = request.method.toUpperCase();
+
+  try {
+    if (pathname === "/api/ai/config" && method === "GET") {
+      const saved = (await aiStore.getConfig()) || emptyAiConfig();
+      return json(publicAiConfig(saved));
+    }
+
+    if (pathname === "/api/ai/config" && method === "PUT") {
+      const payload = await readJsonBody(request);
+      const existing = (await aiStore.getConfig()) || emptyAiConfig();
+      let nextKey = existing.apiKey || "";
+      if (payload.clearApiKey === true) {
+        nextKey = "";
+      } else if (typeof payload.apiKey === "string" && payload.apiKey.trim()) {
+        nextKey = payload.apiKey.trim();
+      } else if (payload.keepExistingKey === false) {
+        nextKey = "";
+      }
+      const baseUrl = normalizeBaseUrl(payload.baseUrl);
+      const retryPolicy = normalizeRetryPolicy(payload.retryPolicy);
+      const models = normalizeModels(payload.models);
+      const requestedActive = String(payload.activeModelId || "").trim();
+      const activeModelId =
+        models.some((m) => m.id === requestedActive)
+          ? requestedActive
+          : (models[0] && models[0].id) || "";
+
+      const saved = await aiStore.putConfig({
+        apiKey: nextKey,
+        baseUrl,
+        retryPolicy,
+        models,
+        activeModelId,
+        updatedAt: Date.now(),
+      });
+      return json(publicAiConfig(saved));
+    }
+
+    if (pathname === "/api/ai/models" && method === "POST") {
+      const payload = await readJsonBody(request);
+      const existing = (await aiStore.getConfig()) || emptyAiConfig();
+      const apiKey =
+        (typeof payload.apiKey === "string" && payload.apiKey.trim()) ||
+        existing.apiKey ||
+        String(env.KIMI_API_KEY || "").trim();
+      const baseUrl = normalizeBaseUrl(payload.baseUrl !== undefined ? payload.baseUrl : existing.baseUrl);
+      const retryPolicy = normalizeRetryPolicy(payload.retryPolicy || existing.retryPolicy);
+
+      if (!apiKey || !baseUrl) {
+        return json({ error: "Enter both an API key and a Base URL before fetching models." }, 400);
+      }
+
+      const upstream = await fetchWithRetry(
+        fetchFn,
+        `${baseUrl}/models`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            Accept: "application/json",
+          },
+        },
+        retryPolicy
+      );
+      if (!upstream.ok) {
+        return json({ error: `Provider returned HTTP ${upstream.status} when listing models.` }, 502);
+      }
+      const body = await upstream.json().catch(() => ({}));
+      const rawList = Array.isArray(body && body.data) ? body.data : [];
+      const models = normalizeModels(
+        rawList.map((m) => ({
+          id: m && m.id,
+          label: (m && (m.display_name || m.name || m.id)) || "",
+        }))
+      );
+      return json({ models });
+    }
+
+    if (pathname === "/api/writing/score" && method === "POST") {
+      const payload = await readJsonBody(request);
+      const existing = (await aiStore.getConfig()) || emptyAiConfig();
+      const apiKey = String(existing.apiKey || env.KIMI_API_KEY || "").trim();
+      const baseUrl = normalizeBaseUrl(existing.baseUrl || "");
+      const model = String(existing.activeModelId || (existing.models && existing.models[0] && existing.models[0].id) || "").trim();
+      const retryPolicy = existing.retryPolicy || "default";
+
+      if (!apiKey || !baseUrl || !model) {
+        return json(
+          {
+            error: "Writing scoring is unavailable. Configure your API key, Base URL, and model in AI Scoring Config.",
+            code: "AI_NOT_CONFIGURED",
+          },
+          503
+        );
+      }
+
+      const tasks = Array.isArray(payload.tasks)
+        ? payload.tasks
+        : payload.text !== undefined
+          ? [{ index: 1, prompt: payload.prompt || "", text: payload.text || "", minWords: payload.minWords || 0 }]
+          : [];
+      const submitted = tasks.filter((t) => String(t && t.text ? t.text : "").trim().length > 0);
+      if (submitted.length === 0) {
+        return json({ error: "No writing composition was submitted to score." }, 400);
+      }
+
+      const userPrompt = submitted
+        .map((t) => {
+          const p = Array.isArray(t.prompt) ? t.prompt.join("\n") : String(t.prompt || "(No task prompt provided)");
+          return `=== Task ${t.index || 1} (minimum ${t.minWords || 150} words) ===\nPrompt:\n${p}\n\nCandidate Composition:\n${String(t.text).trim()}`;
+        })
+        .join("\n\n");
+
+      const upstream = await fetchWithRetry(
+        fetchFn,
+        `${baseUrl}/chat/completions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.2,
+            messages: [
+              {
+                role: "system",
+                content:
+                  "You are an IELTS Academic Writing practice rater. Evaluate the candidate's response(s) against the four IELTS Writing criteria (Task Achievement/Response, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy). Return ONLY valid JSON with shape {\"band\": number (0.0 to 9.0 in 0.5 steps), \"comments\": [\"short comment 1\", \"short comment 2\", \"short comment 3\"]}. Keep each comment concise (1-2 sentences).",
+              },
+              { role: "user", content: userPrompt },
+            ],
+          }),
+        },
+        retryPolicy
+      );
+
+      if (!upstream.ok) {
+        return json(
+          { error: `Writing scoring failed (provider returned HTTP ${upstream.status}).`, code: "UPSTREAM_ERROR" },
+          502
+        );
+      }
+
+      const completion = await upstream.json().catch(() => null);
+      const content = completion?.choices?.[0]?.message?.content;
+      let parsed;
+      try {
+        parsed = extractScoreJson(content);
+      } catch {
+        return json(
+          { error: "Writing scoring response could not be parsed.", code: "PARSE_ERROR" },
+          502
+        );
+      }
+
+      return json({
+        marked: true,
+        band: parsed.band,
+        comments: parsed.comments,
+        model,
+        disclaimer: PRACTICE_DISCLAIMER,
+      });
+    }
+
+    return json({ error: "Not found" }, 404);
+  } catch (err) {
+    const status = Number(err && err.status) || 500;
+    const message = status === 500 ? "AI service error" : String((err && err.message) || "Bad request");
+    return json({ error: message }, status);
+  }
+}
