@@ -425,7 +425,7 @@ const listeningLatest = latestAttempt(loadAttempts(store), {
 assert.equal(listeningLatest.finishedAt, "2026-12-06T18:30:00.000Z");
 assert.equal(listeningLatest.band, 7);
 const withBand = attemptSummaryParts(listeningLatest, zone);
-assert.equal(withBand.finished, "Finished Dec 6, 2026, 10:30 AM");
+assert.equal(withBand.finished, "Most recently finished Dec 6, 2026, 10:30 AM");
 assert.equal(withBand.band, "Band 7.0");
 
 const timeOnly = attemptSummaryParts(
@@ -443,7 +443,7 @@ const timeOnly = attemptSummaryParts(
   ),
   zone
 );
-assert.equal(timeOnly.finished, "Finished Dec 6, 2026, 7:10 AM");
+assert.equal(timeOnly.finished, "Most recently finished Dec 6, 2026, 7:10 AM");
 assert.equal(timeOnly.band, "");
 assert.equal(attemptSummaryParts(null), null);
 

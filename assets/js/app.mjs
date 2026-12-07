@@ -140,12 +140,11 @@ function savedAttempts() {
   }
 }
 
-function attemptMetaHtml(attempt, { isMostRecent = false } = {}) {
+function attemptMetaHtml(attempt) {
   const parts = attemptSummaryParts(attempt);
   if (!parts) return "";
   const band = parts.band ? `<span class="attempt-band">${escapeHtml(parts.band)}</span>` : "";
-  const recent = isMostRecent ? `<span class="attempt-recent-badge">Most recently finished</span>` : "";
-  return `<span class="type-below-test-meta"><span class="attempt-finished">${escapeHtml(parts.finished)}</span>${band}${recent}</span>`;
+  return `<span class="type-below-test-meta"><span class="attempt-finished">${escapeHtml(parts.finished)}</span>${band}</span>`;
 }
 
 function countWords(text) {
@@ -359,7 +358,6 @@ function renderPaginationHtml(currentPage, totalPages, target) {
 function renderCatalogueTreeHtml() {
   const allBooks = getFilteredBooks();
   const saved = savedAttempts();
-  const overallRecent = mostRecentAttempt(saved);
   const totalPages = Math.max(1, Math.ceil(allBooks.length / CAT_BOOKS_PER_PAGE));
   const currentPage = Math.min(Math.max(1, state.cataloguePage), totalPages);
   state.cataloguePage = currentPage;
@@ -369,10 +367,6 @@ function renderCatalogueTreeHtml() {
   const level1Rows = books
     .map((book) => {
       const bookOpen = state.expandedBooks.has(book.bookNumber);
-      const isBookRecent = Boolean(overallRecent && overallRecent.bookNumber === book.bookNumber);
-      const bookRecentBadge = isBookRecent
-        ? `<span class="attempt-recent-badge">Most recently finished</span>`
-        : "";
 
       // 2nd-level catalogue: Test 1 - Test 4
       let level2Html = "";
@@ -385,15 +379,7 @@ function renderCatalogueTreeHtml() {
               bookNumber: book.bookNumber,
               setNumber: set.setNumber,
             });
-            const isSetRecent = Boolean(
-              overallRecent &&
-                setLatest &&
-                overallRecent.bookNumber === set.bookNumber &&
-                overallRecent.setNumber === set.setNumber
-            );
-            const setMeta = setLatest
-              ? attemptMetaHtml({ ...setLatest, band: null }, { isMostRecent: isSetRecent })
-              : "";
+            const setMeta = setLatest ? attemptMetaHtml({ ...setLatest, band: null }) : "";
 
             // 3rd-level catalogue: Listening, Reading, Writing, Speaking
             let level3Html = "";
@@ -405,15 +391,7 @@ function renderCatalogueTreeHtml() {
                   setNumber: set.setNumber,
                   moduleKey: mod.key,
                 });
-                const isModRecent = Boolean(
-                  overallRecent &&
-                    modAttempt &&
-                    overallRecent.bookNumber === modAttempt.bookNumber &&
-                    overallRecent.setNumber === modAttempt.setNumber &&
-                    overallRecent.moduleKey === modAttempt.moduleKey &&
-                    overallRecent.finishedAt === modAttempt.finishedAt
-                );
-                const modMeta = attemptMetaHtml(modAttempt, { isMostRecent: isModRecent });
+                const modMeta = attemptMetaHtml(modAttempt);
                 return `<div class="tree-level3-item" data-mod="${escapeHtml(mod.key)}">
                   <span class="tree-level3-info">
                     <span class="tree-mod-tag" data-mod="${escapeHtml(mod.key)}">${escapeHtml(mod.title)}</span>
@@ -466,7 +444,6 @@ function renderCatalogueTreeHtml() {
           <span class="tree-toggle-left">
             <span class="tree-arrow" aria-hidden="true">${bookOpen ? "&#9662;" : "&#9656;"}</span>
             <span class="tree-level1-title">${escapeHtml(book.title)}</span>
-            ${bookRecentBadge}
           </span>
         </button>
         ${level2Html}
@@ -490,7 +467,6 @@ function renderTypeModeHtml() {
   const allBooks = getFilteredBooks();
   const activeMod = MODULES[state.selectedType] || MODULES.listening;
   const saved = savedAttempts();
-  const recentForType = mostRecentAttempt(saved, { moduleKey: activeMod.key });
   const totalPages = Math.max(1, Math.ceil(allBooks.length / TYPE_BOOKS_PER_PAGE));
   const currentPage = Math.min(Math.max(1, state.typePage), totalPages);
   state.typePage = currentPage;
@@ -519,19 +495,13 @@ function renderTypeModeHtml() {
     .map((book) => {
       const testLines = book.sets
         .map((set) => {
-          const attempt = latestAttempt(saved, {
-            bookNumber: book.bookNumber,
-            setNumber: set.setNumber,
-            moduleKey: activeMod.key,
-          });
-          const isMostRecent = Boolean(
-            recentForType &&
-              attempt &&
-              attempt.bookNumber === recentForType.bookNumber &&
-              attempt.setNumber === recentForType.setNumber &&
-              attempt.finishedAt === recentForType.finishedAt
+          const meta = attemptMetaHtml(
+            latestAttempt(saved, {
+              bookNumber: book.bookNumber,
+              setNumber: set.setNumber,
+              moduleKey: activeMod.key,
+            })
           );
-          const meta = attemptMetaHtml(attempt, { isMostRecent });
           return `<a
             class="type-below-test-line"
             href="${prepHash(book.bookNumber, set.setNumber, activeMod.key)}"

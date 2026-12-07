@@ -149,7 +149,7 @@ export function attemptSummaryParts(attempt, options) {
   if (!time) return null;
   const band = formatBand(attempt.band);
   return {
-    finished: `Finished ${time}`,
+    finished: `Most recently finished ${time}`,
     band: band ? `Band ${band}` : "",
   };
 }
