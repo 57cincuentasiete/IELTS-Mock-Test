@@ -109,6 +109,64 @@ function choiceBlock(exam, n, text, options, mode) {
   </article>`;
 }
 
+const WORD_LIMIT_COUNTS = { TWO: 2, THREE: 3, FOUR: 4, 2: 2, 3: 3, 4: 4 };
+
+function multiSelectMeta(group, questions) {
+  if (!group || (group.type !== "mcq" && group.type !== "select")) return null;
+  if (!Array.isArray(questions) || questions.length < 2 || questions.length > 4) return null;
+  let limit = Number(group.maxSelect) || 0;
+  if (!limit) {
+    const instrMatch = String(group.instruction || "").match(/\bChoose\s+(TWO|THREE|FOUR|2|3|4)\b/i);
+    if (instrMatch) limit = WORD_LIMIT_COUNTS[instrMatch[1].toUpperCase()] || 0;
+  }
+  if (!limit) {
+    const stemMatch = String(questions[0].text || "").match(/\bWhich\s+(TWO|THREE|FOUR)\b/i);
+    if (stemMatch) limit = WORD_LIMIT_COUNTS[stemMatch[1].toUpperCase()] || 0;
+  }
+  if (!limit || limit !== questions.length) return null;
+  const options =
+    Array.isArray(group.options) && group.options.length
+      ? group.options
+      : Array.isArray(questions[0].options)
+        ? questions[0].options
+        : [];
+  if (options.length <= limit) return null;
+  const firstText = String(questions[0].text || "")
+    .replace(/\s*\((?:\d+(?:st|nd|rd|th)\s+answer|[^)]*in either order)\)\s*$/i, "")
+    .trim();
+  const isPlaceholderStem = !firstText || /^(?:First|Second|Third|Fourth|Answer)\b/i.test(firstText);
+  return { limit, options, stemText: isPlaceholderStem ? "" : firstText };
+}
+
+function multiChoiceBlock(exam, questions, meta) {
+  const nums = questions.map((q) => q.number);
+  const selected = new Set(nums.map((n) => answerValue(exam, n)).filter(Boolean));
+  const reached = selected.size >= meta.limit;
+  const numAttr = nums.join(",");
+  const badges = nums
+    .map((n) => {
+      const current = n === exam.currentQuestion ? " current" : "";
+      return `<span id="q-slot-${n}" class="gel-qnum${current}" data-qnum="${n}">${n}</span>`;
+    })
+    .join("");
+  const controls = `<div class="gel-choices" role="group" aria-label="Questions ${nums[0]} to ${nums[nums.length - 1]} choices (choose ${meta.limit})" data-multi-questions="${numAttr}" data-multi-max="${meta.limit}">${meta.options
+    .map((option, index) => {
+      const key = optionKey(option, index, "select");
+      const labelText = stripOptionPrefix(option, key);
+      const checked = selected.has(key);
+      const disabled = !checked && reached;
+      return `<label class="gel-choice${disabled ? " is-disabled" : ""}">
+        <input type="checkbox" class="answer" name="q-${numAttr}" value="${esc(key)}" data-multi-input="${numAttr}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}>
+        <span class="gel-choice-text">${esc(labelText)}</span>
+      </label>`;
+    })
+    .join("")}</div>`;
+  return `<article class="gel-q gel-q-multi" data-q="${nums[0]}">
+    <p class="gel-stem"><span class="gel-qnum-group">${badges}</span>${meta.stemText ? ` <span class="gel-stem-text">${esc(meta.stemText)}</span>` : ""}</p>
+    ${controls}
+  </article>`;
+}
+
 function groupBlock(exam, part, group) {
   const questions = (group.questions || []).filter(
     (question) => question.number >= part.range[0] && question.number <= part.range[1]
@@ -117,6 +175,17 @@ function groupBlock(exam, part, group) {
   const heading = gelRange(
     group.heading || `Questions ${questions[0].number} - ${questions[questions.length - 1].number}`
   );
+  const multi = multiSelectMeta(group, questions);
+  if (multi) {
+    return {
+      html: `<section class="gel-group" data-group-type="multi">
+        <h2>${esc(heading)}</h2>
+        ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+        <div class="gel-grid">${multiChoiceBlock(exam, questions, multi)}</div>
+      </section>`,
+      used: questions.map((question) => question.number),
+    };
+  }
   const cards = questions
     .map((question) => {
       if (group.type === "mcq") {

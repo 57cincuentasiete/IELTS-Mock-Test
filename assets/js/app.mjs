@@ -1077,6 +1077,54 @@ function bindWorkspaceInputs() {
     }
   });
 
+  document.querySelectorAll("[data-multi-questions]").forEach((groupEl) => {
+    const nums = String(groupEl.dataset.multiQuestions || "")
+      .split(",")
+      .map(Number)
+      .filter((n) => Number.isFinite(n));
+    const maxSelect = Number(groupEl.dataset.multiMax) || nums.length;
+    const boxes = Array.from(groupEl.querySelectorAll('input[type="checkbox"][data-multi-input]'));
+
+    const enforceLimit = () => {
+      const checkedCount = boxes.filter((b) => b.checked).length;
+      const reached = checkedCount >= maxSelect;
+      boxes.forEach((b) => {
+        b.disabled = !b.checked && reached;
+        const label = b.closest(".gel-choice");
+        if (label) label.classList.toggle("is-disabled", b.disabled);
+      });
+    };
+
+    enforceLimit();
+
+    boxes.forEach((box) => {
+      box.addEventListener("focus", () => {
+        if (!nums.length) return;
+        const q = nums[0];
+        state.exam.currentQuestion = q;
+        document.querySelectorAll(".gel-qnum, .gel-q-gap").forEach((el) => {
+          el.classList.toggle("current", Number(el.dataset.qnum) === q);
+        });
+        refreshListeningFooter();
+      });
+
+      box.addEventListener("change", () => {
+        const checked = boxes.filter((b) => b.checked);
+        if (checked.length > maxSelect) {
+          box.checked = false;
+        }
+        const selected = boxes.filter((b) => b.checked).map((b) => b.value);
+        nums.forEach((n, idx) => {
+          state.exam.answers[n] = selected[idx] || "";
+        });
+        enforceLimit();
+        const paletteMount = document.getElementById("exam-palette-mount");
+        if (paletteMount) paletteMount.innerHTML = renderPaletteHtml();
+        refreshListeningFooter();
+      });
+    });
+  });
+
   document.querySelectorAll("[data-review-q]").forEach((cb) => {
     cb.addEventListener("change", () => {
       const q = Number(cb.dataset.reviewQ);

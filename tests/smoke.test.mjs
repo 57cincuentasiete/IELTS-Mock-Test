@@ -227,6 +227,36 @@ const prefixedMcqHtml = renderListeningWorkspaceHtml(prefixedMcqExam, MODULES.li
 assert.match(prefixedMcqHtml, /value="A"[^>]*>\s*<span class="gel-choice-text">travel expenses<\/span>/);
 assert.match(prefixedMcqHtml, /value="B"[^>]*>\s*<span class="gel-choice-text">meals<\/span>/);
 assert.match(prefixedMcqHtml, /gel-qnum current/);
+const multiSelectExam = {
+  content: {
+    module: "listening",
+    parts: [
+      {
+        index: 3,
+        groups: [
+          {
+            type: "select",
+            heading: "Questions 21 and 22",
+            instruction: "Choose TWO letters, A–E.",
+            options: ["A local problems", "B broad focus", "C practical solutions", "D issues", "E policy"],
+            questions: [
+              { number: 21, text: "First feature (21 & 22 in either order)" },
+              { number: 22, text: "Second feature (21 & 22 in either order)" },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  answers: { 21: "B", 22: "D" },
+  flagged: new Set(),
+  currentQuestion: 21,
+};
+const multiHtml = renderListeningWorkspaceHtml(multiSelectExam, MODULES.listening.parts[2]);
+assert.match(multiHtml, /data-multi-questions="21,22"/);
+assert.match(multiHtml, /data-multi-max="2"/);
+assert.match(multiHtml, /type="checkbox"[^>]*value="B"[^>]*checked/);
+assert.match(multiHtml, /type="checkbox"[^>]*value="A"[^>]*disabled/);
 assert.match(listeningHtml, /Practice script/);
 const listeningTail = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[3]);
 assert.match(listeningTail, /id="q-slot-40"/);

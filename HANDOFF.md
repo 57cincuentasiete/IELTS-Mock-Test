@@ -2,6 +2,18 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Multi-select MCQ checkbox layout with max limit)
+
+- Combined multi-select groups (`Choose TWO/THREE/FOUR letters`, e.g. Questions
+  21–22) in Listening and Reading (`assets/js/listening.mjs`,
+  `assets/js/reading.mjs`, `assets/js/app.mjs`, `assets/css/style.css`) into a
+  single CD-IELTS checkbox list under the grouped question numbers instead of
+  repeating the same options per question.
+- Enforced the maximum selection limit (`data-multi-max`) by disabling
+  remaining unchecked options once the limit is reached and mapping selected
+  options in order to the group's question numbers (`exam.answers[q1]`,
+  `exam.answers[q2]`, …) for accurate scoring and footer progress.
+
 ## 2026-12-06 — Antigravity (Matching / select choices as CD-IELTS radio options)
 
 - Replaced `<select>` dropdowns and the redundant top option list on `select`

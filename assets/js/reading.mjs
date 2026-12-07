@@ -126,6 +126,67 @@ function cardHtml(exam, partIndex, n, def) {
   return `<article id="q-slot-${n}" class="${slotClass}" data-q="${n}" data-qnum="${n}" data-part="${partIndex}">${body}</article>`;
 }
 
+const WORD_LIMIT_COUNTS = { TWO: 2, THREE: 3, FOUR: 4, 2: 2, 3: 3, 4: 4 };
+
+function multiSelectMeta(group, questions) {
+  if (!group || (group.type !== "mcq" && group.type !== "select")) return null;
+  if (!Array.isArray(questions) || questions.length < 2 || questions.length > 4) return null;
+  let limit = Number(group.maxSelect) || 0;
+  if (!limit) {
+    const instrMatch = String(group.instruction || "").match(/\bChoose\s+(TWO|THREE|FOUR|2|3|4)\b/i);
+    if (instrMatch) limit = WORD_LIMIT_COUNTS[instrMatch[1].toUpperCase()] || 0;
+  }
+  if (!limit) {
+    const stemMatch = String(questions[0].text || "").match(/\bWhich\s+(TWO|THREE|FOUR)\b/i);
+    if (stemMatch) limit = WORD_LIMIT_COUNTS[stemMatch[1].toUpperCase()] || 0;
+  }
+  if (!limit || limit !== questions.length) return null;
+  const options =
+    Array.isArray(group.options) && group.options.length
+      ? group.options
+      : Array.isArray(questions[0].options)
+        ? questions[0].options
+        : [];
+  if (options.length <= limit) return null;
+  const firstText = String(questions[0].text || "")
+    .replace(/\s*\((?:\d+(?:st|nd|rd|th)\s+answer|[^)]*in either order)\)\s*$/i, "")
+    .trim();
+  const isPlaceholderStem = !firstText || /^(?:First|Second|Third|Fourth|Answer)\b/i.test(firstText);
+  return { limit, options, stemText: isPlaceholderStem ? "" : firstText };
+}
+
+function multiCardHtml(exam, partIndex, questions, meta) {
+  const nums = questions.map((q) => q.number);
+  const selected = new Set(
+    nums.map((n) => (exam.answers[n] === undefined ? "" : String(exam.answers[n]))).filter(Boolean)
+  );
+  const reached = selected.size >= meta.limit;
+  const numAttr = nums.join(",");
+  const badges = nums
+    .map((n) => {
+      const current = n === exam.currentQuestion ? " current" : "";
+      return `<span id="q-slot-${n}" class="gel-qnum gel-rq-num${current}" data-qnum="${n}">${n}</span>`;
+    })
+    .join("");
+  const controls = `<div class="gel-choices" role="group" aria-label="Questions ${nums[0]} to ${nums[nums.length - 1]} choices (choose ${meta.limit})" data-multi-questions="${numAttr}" data-multi-max="${meta.limit}">${meta.options
+    .map((o, i) => {
+      const token = String(o || "").trim().split(/\s+/)[0] || "";
+      const key = token.replace(/[.):]+$/, "") || String.fromCharCode(65 + i);
+      const labelText = stripOptionPrefix(o, key);
+      const checked = selected.has(key);
+      const disabled = !checked && reached;
+      return `<label class="gel-choice${disabled ? " is-disabled" : ""}">
+        <input type="checkbox" class="answer" name="q-${numAttr}" value="${esc(key)}" data-multi-input="${numAttr}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}>
+        <span class="gel-choice-text">${esc(labelText)}</span>
+      </label>`;
+    })
+    .join("")}</div>`;
+  return `<article class="gel-rq gel-q-multi" data-q="${nums[0]}" data-part="${partIndex}">
+    <p class="gel-rq-stem"><span class="gel-qnum-group">${badges}</span>${meta.stemText ? ` <span class="gel-stem-text">${esc(meta.stemText)}</span>` : ""}</p>
+    ${controls}
+  </article>`;
+}
+
 export function renderReadingQuestionsHtml(exam, part) {
   const cpart =
     exam.content && exam.content.parts && exam.content.parts.find((p) => p.index === part.index);
@@ -133,13 +194,23 @@ export function renderReadingQuestionsHtml(exam, part) {
   const blocks = [];
 
   for (const group of (cpart && cpart.groups) || []) {
-    const nums = (group.questions || [])
-      .map((q) => q.number)
-      .filter((n) => n >= part.range[0] && n <= part.range[1]);
+    const groupQs = (group.questions || []).filter(
+      (q) => q.number >= part.range[0] && q.number <= part.range[1]
+    );
+    const nums = groupQs.map((q) => q.number);
     if (!nums.length) continue;
     nums.forEach((n) => defined.add(n));
 
     const heading = gelRange(group.heading || `Questions ${nums[0]} - ${nums[nums.length - 1]}`);
+    const multi = multiSelectMeta(group, groupQs);
+    if (multi) {
+      blocks.push(`<section class="q-group" data-group-type="multi">
+        <h4 class="q-group-heading">${esc(heading)}</h4>
+        ${group.instruction ? `<p class="q-group-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+        ${multiCardHtml(exam, part.index, groupQs, multi)}
+      </section>`);
+      continue;
+    }
     const cards = nums
       .map((n) => cardHtml(exam, part.index, n, findQuestionDef(exam.content, part.index, n)))
       .join("");
