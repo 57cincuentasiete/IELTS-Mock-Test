@@ -2,6 +2,14 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (Fix HTTP 502 / Moonshot temperature compatibility)
+
+- Removed hardcoded `temperature: 0.2` from `POST /api/writing/score`
+  (`functions/lib/ai.mjs`) so `kimi-k3` and reasoning models accept the request
+  with their valid default temperature.
+- Surfaced concise upstream JSON error details (`HTTP <status>: <message>`)
+  when a provider returns a non-2xx response.
+
 ## 2026-12-06 — Antigravity (AI Scoring Config API key persistence & masked key display)
 
 - Fixed `#settings` API key loss across form re-renders (`assets/js/ai-config.mjs`, `assets/js/app.mjs`):

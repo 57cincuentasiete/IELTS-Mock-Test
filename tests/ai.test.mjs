@@ -476,4 +476,36 @@ assert.match(savedMaskHtml, /Use the existing saved API key\./);
   assert.equal(stored.apiKey, "sk-real-secret-9999");
 }
 
+// 9) Scoring omits hardcoded temperature and surfaces upstream HTTP 400 error details.
+{
+  const compatStore = createMemoryAiStore({
+    apiKey: "sk-compat-test-1234",
+    baseUrl: "https://api.moonshot.ai/v1",
+    retryPolicy: "none",
+    models: [{ id: "kimi-k3", label: "Kimi K3" }],
+    activeModelId: "kimi-k3",
+  });
+  let sentBody = null;
+  const mockErrFetch = async (_url, init) => {
+    sentBody = JSON.parse(init.body);
+    return new Response(JSON.stringify({ error: { message: "invalid temperature parameter" } }), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  const errRes = await handleAiRequest(
+    req("POST", "/api/writing/score", {
+      paperTitle: "Cambridge 21 Test 3",
+      tasks: [{ index: 1, prompt: "Chart", text: "Sample writing response.", minWords: 150 }],
+    }),
+    compatStore,
+    {},
+    mockErrFetch
+  );
+  assert.equal(Object.hasOwn(sentBody, "temperature"), false);
+  assert.equal(errRes.status, 502);
+  const errJson = await errRes.json();
+  assert.match(errJson.error, /HTTP 400: invalid temperature parameter/);
+}
+
 console.log("PASS  AI config panel & server-side Writing scorer tests");

@@ -398,7 +398,6 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
             },
             body: JSON.stringify({
               model,
-              temperature: 0.2,
               messages: [
                 { role: "system", content: systemPrompt },
                 { role: "user", content: userPrompt },
@@ -415,8 +414,16 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
       }
 
       if (!upstream.ok) {
+        const errBody = await upstream.json().catch(() => null);
+        const detail = String(errBody?.error?.message || errBody?.message || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 240);
         return json(
-          { error: `Writing scoring failed (provider returned HTTP ${upstream.status}).`, code: "UPSTREAM_ERROR" },
+          {
+            error: `Writing scoring failed (provider returned HTTP ${upstream.status}${detail ? `: ${detail}` : ""}).`,
+            code: "UPSTREAM_ERROR",
+          },
           502
         );
       }
