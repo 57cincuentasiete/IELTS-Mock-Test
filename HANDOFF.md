@@ -2,6 +2,13 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-07 — Antigravity (Cache-bust ES module imports so table/flowchart/split renderers load immediately)
+
+- Added `?v=20261207c` version query strings to all local ES module imports in
+  `assets/js/app.mjs` and `assets/js/prep.mjs` (matching `index.html`) so
+  browsers cannot serve stale cached `listening.mjs` / `reading.mjs` modules
+  that missed the `table`, `flowchart`, and `.gel-figure-split` renderers.
+
 ## 2026-12-07 — Antigravity (Two-column split layout for Listening figure/map groups)
 
 - Wrapped Listening groups (and parts) containing a `figure` in a responsive
