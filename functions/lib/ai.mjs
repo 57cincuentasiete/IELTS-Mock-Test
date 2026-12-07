@@ -7,6 +7,7 @@ import { httpError } from "./validate.mjs";
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store",
+  pragma: "no-cache",
   "x-content-type-options": "nosniff",
 };
 
@@ -28,9 +29,9 @@ export function maskApiKey(key) {
   const raw = String(key || "").trim();
   if (!raw) return "";
   if (raw.length <= 10) return "•".repeat(raw.length);
-  const head = raw.slice(0, 8);
+  const head = raw.slice(0, 3);
   const tail = raw.slice(-4);
-  return `${head}${"•".repeat(Math.min(24, Math.max(6, raw.length - 12)))}${tail}`;
+  return `${head}${"•".repeat(Math.min(12, Math.max(6, raw.length - 7)))}${tail}`;
 }
 
 export function publicAiConfig(config) {
@@ -50,6 +51,52 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
 }
 
+function isBlockedHost(hostname) {
+  const host = String(hostname || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host) return true;
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host === "0.0.0.0" ||
+    host === "::1" ||
+    host.startsWith("fc") ||
+    host.startsWith("fd") ||
+    host.startsWith("fe80")
+  ) {
+    return true;
+  }
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [, a, b] = ipv4.map(Number);
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+  }
+  return false;
+}
+
+function urlOrigin(url) {
+  try {
+    return url ? new URL(url).origin : "";
+  } catch {
+    return "";
+  }
+}
+
+function redactSecrets(text, apiKey = "") {
+  let out = String(text || "");
+  const key = String(apiKey || "").trim();
+  if (key) {
+    out = out.split(key).join("[redacted]");
+  }
+  out = out.replace(/\bBearer\s+\S+/gi, "Bearer [redacted]");
+  out = out.replace(/\bsk-[A-Za-z0-9_-]{8,}/g, "[redacted]");
+  return out;
+}
+
 function normalizeBaseUrl(raw) {
   const text = String(raw ?? "").trim().replace(/\/+$/, "");
   if (!text) return "";
@@ -57,10 +104,16 @@ function normalizeBaseUrl(raw) {
   try {
     parsed = new URL(text);
   } catch {
-    throw httpError(400, "Base URL must be a valid http or https URL.");
+    throw httpError(400, "Base URL must be a valid https URL.");
   }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    throw httpError(400, "Base URL must use http or https.");
+  if (parsed.protocol !== "https:") {
+    throw httpError(400, "Base URL must use https.");
+  }
+  if (parsed.username || parsed.password) {
+    throw httpError(400, "Base URL must not contain credentials.");
+  }
+  if (isBlockedHost(parsed.hostname)) {
+    throw httpError(400, "Base URL must use a public HTTPS host.");
   }
   return text;
 }
@@ -255,14 +308,6 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
     if (pathname === "/api/ai/config" && method === "PUT") {
       const payload = await readJsonBody(request);
       const existing = (await aiStore.getConfig()) || emptyAiConfig();
-      let nextKey = existing.apiKey || "";
-      if (payload.clearApiKey === true) {
-        nextKey = "";
-      } else if (typeof payload.apiKey === "string" && payload.apiKey.trim() && !payload.apiKey.includes("•")) {
-        nextKey = payload.apiKey.trim();
-      } else if (payload.keepExistingKey === false) {
-        nextKey = "";
-      }
       const baseUrl = normalizeBaseUrl(payload.baseUrl);
       const retryPolicy = normalizeRetryPolicy(payload.retryPolicy);
       const models = normalizeModels(payload.models);
@@ -271,6 +316,35 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
         models.some((m) => m.id === requestedActive)
           ? requestedActive
           : (models[0] && models[0].id) || "";
+
+      const rawSuppliedKey =
+        typeof payload.apiKey === "string" && payload.apiKey.trim() && !payload.apiKey.includes("•")
+          ? payload.apiKey.trim()
+          : "";
+      const oldOrigin = urlOrigin(existing.baseUrl);
+      const newOrigin = urlOrigin(baseUrl);
+      if (
+        existing.apiKey &&
+        payload.clearApiKey !== true &&
+        !rawSuppliedKey &&
+        oldOrigin &&
+        newOrigin &&
+        oldOrigin !== newOrigin
+      ) {
+        return json(
+          { error: "Changing the Base URL origin requires re-entering the API key or clearing the saved key first." },
+          400
+        );
+      }
+
+      let nextKey = existing.apiKey || "";
+      if (payload.clearApiKey === true) {
+        nextKey = "";
+      } else if (rawSuppliedKey) {
+        nextKey = rawSuppliedKey;
+      } else if (payload.keepExistingKey === false) {
+        nextKey = "";
+      }
 
       const saved = await aiStore.putConfig({
         apiKey: nextKey,
@@ -286,15 +360,19 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
     if (pathname === "/api/ai/models" && method === "POST") {
       const payload = await readJsonBody(request);
       const existing = (await aiStore.getConfig()) || emptyAiConfig();
-      const apiKey =
-        (typeof payload.apiKey === "string" && payload.apiKey.trim()) ||
-        existing.apiKey ||
-        String(env.KIMI_API_KEY || "").trim();
+      const rawKey = typeof payload.apiKey === "string" && !payload.apiKey.includes("•") ? payload.apiKey.trim() : "";
       const baseUrl = normalizeBaseUrl(payload.baseUrl !== undefined ? payload.baseUrl : existing.baseUrl);
       const retryPolicy = normalizeRetryPolicy(payload.retryPolicy || existing.retryPolicy);
+      const savedOrigin = urlOrigin(existing.baseUrl);
+      const targetOrigin = urlOrigin(baseUrl);
+      const canUseSavedKey = !targetOrigin || (savedOrigin && targetOrigin === savedOrigin);
+      const apiKey = rawKey || (canUseSavedKey ? existing.apiKey || String(env.KIMI_API_KEY || "").trim() : "");
 
       if (!apiKey || !baseUrl) {
-        return json({ error: "Enter both an API key and a Base URL before fetching models." }, 400);
+        return json(
+          { error: "Enter an API key for this Base URL before fetching models." },
+          400
+        );
       }
 
       const upstream = await fetchWithRetry(
@@ -302,6 +380,7 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
         `${baseUrl}/models`,
         {
           method: "GET",
+          redirect: "manual",
           headers: {
             Authorization: `Bearer ${apiKey}`,
             Accept: "application/json",
@@ -310,7 +389,16 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
         retryPolicy
       );
       if (!upstream.ok) {
-        return json({ error: `Provider returned HTTP ${upstream.status} when listing models.` }, 502);
+        const errBody = await upstream.json().catch(() => null);
+        const rawDetail = String(errBody?.error?.message || errBody?.message || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 240);
+        const detail = redactSecrets(rawDetail, apiKey);
+        return json(
+          { error: `Provider returned HTTP ${upstream.status} when listing models${detail ? `: ${detail}` : ""}.` },
+          502
+        );
       }
       const body = await upstream.json().catch(() => ({}));
       const rawList = Array.isArray(body && body.data) ? body.data : [];
@@ -327,16 +415,19 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
       const payload = await readJsonBody(request);
       const existing = (await aiStore.getConfig()) || emptyAiConfig();
       const rawKey = typeof payload.apiKey === "string" && !payload.apiKey.includes("•") ? payload.apiKey.trim() : "";
-      const apiKey = rawKey || existing.apiKey || String(env.KIMI_API_KEY || "").trim();
       const baseUrl = normalizeBaseUrl(payload.baseUrl !== undefined ? payload.baseUrl : existing.baseUrl);
       const retryPolicy = normalizeRetryPolicy(payload.retryPolicy || existing.retryPolicy);
+      const savedOrigin = urlOrigin(existing.baseUrl);
+      const targetOrigin = urlOrigin(baseUrl);
+      const canUseSavedKey = !targetOrigin || (savedOrigin && targetOrigin === savedOrigin);
+      const apiKey = rawKey || (canUseSavedKey ? existing.apiKey || String(env.KIMI_API_KEY || "").trim() : "");
       const model = String(
         payload.model || existing.activeModelId || (existing.models && existing.models[0] && existing.models[0].id) || ""
       ).trim();
 
       if (!apiKey || !baseUrl || !model) {
         return json(
-          { ok: false, error: "Enter an API key, Base URL, and at least one model before testing." },
+          { ok: false, error: "Enter an API key for this Base URL, and at least one model before testing." },
           400
         );
       }
@@ -349,6 +440,7 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
           `${baseUrl}/chat/completions`,
           {
             method: "POST",
+            redirect: "manual",
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${apiKey}`,
@@ -372,10 +464,11 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
 
       if (!upstream.ok) {
         const errBody = await upstream.json().catch(() => null);
-        const detail = String(errBody?.error?.message || errBody?.message || "")
+        const rawDetail = String(errBody?.error?.message || errBody?.message || "")
           .replace(/\s+/g, " ")
           .trim()
           .slice(0, 240);
+        const detail = redactSecrets(rawDetail, apiKey);
         return json(
           {
             ok: false,
@@ -460,6 +553,7 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
           `${baseUrl}/chat/completions`,
           {
             method: "POST",
+            redirect: "manual",
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${apiKey}`,
@@ -483,10 +577,11 @@ export async function handleAiRequest(request, aiStore, env = {}, fetchFn = fetc
 
       if (!upstream.ok) {
         const errBody = await upstream.json().catch(() => null);
-        const detail = String(errBody?.error?.message || errBody?.message || "")
+        const rawDetail = String(errBody?.error?.message || errBody?.message || "")
           .replace(/\s+/g, " ")
           .trim()
           .slice(0, 240);
+        const detail = redactSecrets(rawDetail, apiKey);
         return json(
           {
             error: `Writing scoring failed (provider returned HTTP ${upstream.status}${detail ? `: ${detail}` : ""}).`,

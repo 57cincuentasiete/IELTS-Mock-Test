@@ -708,4 +708,96 @@ assert.match(savedMaskHtml, /id="ai-test-result"/);
   assert.equal(loadFinishAttempts(detailStorage).length, 0);
 }
 
+// 14) Security: origin-pinning, SSRF/HTTPS checks, redirect: manual, and error redaction.
+{
+  const secStore = createMemoryAiStore({
+    apiKey: "sk-super-secret-value-XYZ9",
+    baseUrl: "https://api.moonshot.ai/v1",
+    retryPolicy: "none",
+    models: [{ id: "kimi-k3", label: "Kimi K3" }],
+    activeModelId: "kimi-k3",
+  });
+
+  // Never send saved key to a different origin on /api/ai/models or /api/ai/test
+  let calledUpstream = false;
+  const trapFetch = async () => {
+    calledUpstream = true;
+    return new Response("{}", { status: 200 });
+  };
+
+  const modelsEvil = await handleAiRequest(
+    req("POST", "/api/ai/models", { baseUrl: "https://evil.example/v1" }),
+    secStore,
+    {},
+    trapFetch
+  );
+  assert.equal(modelsEvil.status, 400);
+  assert.equal(calledUpstream, false);
+
+  const testEvil = await handleAiRequest(
+    req("POST", "/api/ai/test", { baseUrl: "https://evil.example/v1", model: "kimi-k3" }),
+    secStore,
+    {},
+    trapFetch
+  );
+  assert.equal(testEvil.status, 400);
+  assert.equal(calledUpstream, false);
+
+  // Reject changing Base URL origin without re-entering or clearing API key
+  const putEvil = await handleAiRequest(
+    req("PUT", "/api/ai/config", {
+      baseUrl: "https://evil.example/v1",
+      retryPolicy: "none",
+      models: [{ id: "kimi-k3", label: "Kimi K3" }],
+      activeModelId: "kimi-k3",
+    }),
+    secStore
+  );
+  assert.equal(putEvil.status, 400);
+  const unchanged = await secStore.getConfig();
+  assert.equal(unchanged.baseUrl, "https://api.moonshot.ai/v1");
+  assert.equal(unchanged.apiKey, "sk-super-secret-value-XYZ9");
+
+  // Reject http://, private/loopback IPs, localhost, and embedded credentials
+  for (const badUrl of [
+    "http://api.moonshot.ai/v1",
+    "https://127.0.0.1/v1",
+    "https://169.254.169.254/v1",
+    "https://localhost/v1",
+    "https://user:pass@api.moonshot.ai/v1",
+  ]) {
+    const badRes = await handleAiRequest(
+      req("POST", "/api/ai/models", { apiKey: "sk-some-key-123456", baseUrl: badUrl }),
+      secStore,
+      {},
+      trapFetch
+    );
+    assert.equal(badRes.status, 400, `Expected 400 for ${badUrl}`);
+    assert.equal(calledUpstream, false);
+  }
+
+  // Verify redirect: "manual" and secret redaction in upstream error details
+  let seenRedirect = "";
+  const echoErrFetch = async (_url, init) => {
+    seenRedirect = init.redirect;
+    return new Response(
+      JSON.stringify({
+        error: { message: "Invalid auth Bearer sk-super-secret-value-XYZ9 at sk-super-secret-value-XYZ9" },
+      }),
+      { status: 401, headers: { "content-type": "application/json" } }
+    );
+  };
+  const redactedRes = await handleAiRequest(
+    req("POST", "/api/ai/test", {}),
+    secStore,
+    {},
+    echoErrFetch
+  );
+  assert.equal(seenRedirect, "manual");
+  assert.equal(redactedRes.status, 502);
+  const redactedBody = await redactedRes.json();
+  assert.ok(!redactedBody.error.includes("sk-super-secret-value-XYZ9"));
+  assert.ok(redactedBody.error.includes("[redacted]"));
+}
+
 console.log("PASS  AI config panel & server-side Writing scorer tests");

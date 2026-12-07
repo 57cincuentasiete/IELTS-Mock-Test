@@ -2,6 +2,18 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-06 — Antigravity (API-key security hardening)
+
+- Hardened `functions/lib/ai.mjs` against API-key exfiltration and leakage:
+  - Pinned saved API keys to the saved Base URL origin across `PUT /api/ai/config`,
+    `POST /api/ai/models`, and `POST /api/ai/test` (changing origin requires
+    re-entering or clearing the key first).
+  - Enforced `https://`-only Base URLs with embedded-credential rejection and
+    SSRF private/loopback/metadata host blocking.
+  - Set `redirect: "manual"` on all upstream fetches and scrubbed `apiKey` /
+    `Bearer` / `sk-...` tokens from upstream error messages before returning JSON.
+  - Tightened `maskApiKey` to reveal at most 3 prefix + 4 suffix characters.
+
 ## 2026-12-06 — Antigravity (Delete button on Exercise Log with board sync)
 
 - Added `deleteAttempt` (`assets/js/log.mjs`) and `forgetFinish`
