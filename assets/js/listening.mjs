@@ -167,6 +167,60 @@ function multiChoiceBlock(exam, questions, meta) {
   </article>`;
 }
 
+function renderCellText(exam, raw) {
+  const escaped = esc(raw || "");
+  const withBlanks = escaped.replace(/\[\[(\d+)\]\]/g, (_, numStr) => {
+    const n = Number(numStr);
+    const current = n === exam.currentQuestion ? " current" : "";
+    return `<span id="q-slot-${n}" class="gel-q-gap gel-gap-inline${current}" data-q="${n}" data-qnum="${n}">${textInput(exam, n)}</span>`;
+  });
+  return withBlanks
+    .split(/\n{2,}/)
+    .map((para) => `<p class="gel-cell-p">${para.replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+
+function tableBlock(exam, group) {
+  const tbl = group.table || {};
+  const title = tbl.title ? `<h3 class="gel-sheet-title">${esc(tbl.title)}</h3>` : "";
+  const thead =
+    Array.isArray(tbl.headers) && tbl.headers.length
+      ? `<thead><tr>${tbl.headers.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`
+      : "";
+  const rows = (tbl.rows || [])
+    .map((row) => {
+      const cells = (Array.isArray(row) ? row : []).map((cell) => {
+        const obj = cell && typeof cell === "object" ? cell : { text: cell };
+        const tag = obj.header ? "th" : "td";
+        const colspan = obj.colspan > 1 ? ` colspan="${Number(obj.colspan)}"` : "";
+        const cls = obj.subheading
+          ? ' class="gel-sheet-subhead"'
+          : obj.strong
+            ? ' class="gel-sheet-strong"'
+            : "";
+        return `<${tag}${colspan}${cls}>${renderCellText(exam, obj.text)}</${tag}>`;
+      });
+      return `<tr>${cells.join("")}</tr>`;
+    })
+    .join("");
+  const sheetClass = tbl.borderless ? "gel-sheet-table gel-sheet-form" : "gel-sheet-table";
+  return `${title}<div class="gel-sheet-wrap"><table class="${sheetClass}">${thead}<tbody>${rows}</tbody></table></div>`;
+}
+
+function flowchartBlock(exam, group) {
+  const fc = group.flowchart || {};
+  const title = fc.title ? `<h3 class="gel-sheet-title">${esc(fc.title)}</h3>` : "";
+  const steps = (fc.steps || []).map((step) => {
+    if (step && typeof step === "object" && step.number !== undefined && Array.isArray(group.options)) {
+      return `<div class="gel-flow-box gel-flow-choice">${choiceBlock(exam, step.number, step.text, group.options, "select")}</div>`;
+    }
+    const text = step && typeof step === "object" ? step.text : step;
+    return `<div class="gel-flow-box">${renderCellText(exam, text)}</div>`;
+  });
+  const body = steps.join('<div class="gel-flow-arrow" aria-hidden="true">&#8595;</div>');
+  return `${title}<div class="gel-flowchart">${body}</div>`;
+}
+
 function groupBlock(exam, part, group) {
   const questions = (group.questions || []).filter(
     (question) => question.number >= part.range[0] && question.number <= part.range[1]
@@ -175,12 +229,38 @@ function groupBlock(exam, part, group) {
   const heading = gelRange(
     group.heading || `Questions ${questions[0].number} - ${questions[questions.length - 1].number}`
   );
+  const groupFigure = group.figure
+    ? `<figure class="listening-figure"><img src="${esc(group.figure)}" alt="${esc(group.figureAlt || "Listening diagram")}"></figure>`
+    : "";
+  if (group.type === "table" && group.table) {
+    return {
+      html: `<section class="gel-group" data-group-type="table">
+        <h2>${esc(heading)}</h2>
+        ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+        ${groupFigure}
+        ${tableBlock(exam, group)}
+      </section>`,
+      used: questions.map((question) => question.number),
+    };
+  }
+  if (group.type === "flowchart" && group.flowchart) {
+    return {
+      html: `<section class="gel-group" data-group-type="flowchart">
+        <h2>${esc(heading)}</h2>
+        ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+        ${groupFigure}
+        ${flowchartBlock(exam, group)}
+      </section>`,
+      used: questions.map((question) => question.number),
+    };
+  }
   const multi = multiSelectMeta(group, questions);
   if (multi) {
     return {
       html: `<section class="gel-group" data-group-type="multi">
         <h2>${esc(heading)}</h2>
         ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+        ${groupFigure}
         <div class="gel-grid">${multiChoiceBlock(exam, questions, multi)}</div>
       </section>`,
       used: questions.map((question) => question.number),
@@ -207,6 +287,7 @@ function groupBlock(exam, part, group) {
     html: `<section class="gel-group" data-group-type="${esc(group.type || "gap")}">
       <h2>${esc(heading)}</h2>
       ${group.instruction ? `<p class="gel-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+      ${groupFigure}
       <div class="gel-grid">${cards}</div>
     </section>`,
     used: questions.map((question) => question.number),

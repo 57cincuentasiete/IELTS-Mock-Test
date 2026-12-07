@@ -257,6 +257,48 @@ assert.match(multiHtml, /data-multi-questions="21,22"/);
 assert.match(multiHtml, /data-multi-max="2"/);
 assert.match(multiHtml, /type="checkbox"[^>]*value="B"[^>]*checked/);
 assert.match(multiHtml, /type="checkbox"[^>]*value="A"[^>]*disabled/);
+const sheetExam = {
+  content: {
+    module: "listening",
+    parts: [
+      {
+        index: 1,
+        groups: [
+          {
+            type: "table",
+            heading: "Questions 1–2",
+            instruction: "Complete the table below.",
+            table: {
+              title: "Course Table",
+              headers: ["Course", "Notes"],
+              rows: [["Level 1", "max [[1]] people"], ["Level 2", "bring a [[2]]"]],
+            },
+            questions: [{ number: 1 }, { number: 2 }],
+          },
+          {
+            type: "flowchart",
+            heading: "Questions 3–4",
+            instruction: "Complete the flow-chart below.",
+            flowchart: {
+              title: "Steps",
+              steps: ["Start with [[3]]", "Finish with [[4]]"],
+            },
+            questions: [{ number: 3 }, { number: 4 }],
+          },
+        ],
+      },
+    ],
+  },
+  answers: {},
+  flagged: new Set(),
+  currentQuestion: 1,
+};
+const sheetHtml = renderListeningWorkspaceHtml(sheetExam, MODULES.listening.parts[0]);
+assert.match(sheetHtml, /class="gel-sheet-table"/);
+assert.match(sheetHtml, /placeholder="1"/);
+assert.match(sheetHtml, /class="gel-flowchart"/);
+assert.match(sheetHtml, /placeholder="4"/);
+assert.ok(!/style="/.test(sheetHtml), "Sheet and flow-chart markup stays free of inline styles");
 assert.match(listeningHtml, /Practice script/);
 const listeningTail = renderListeningWorkspaceHtml(listeningExam, MODULES.listening.parts[3]);
 assert.match(listeningTail, /id="q-slot-40"/);

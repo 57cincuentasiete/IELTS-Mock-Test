@@ -2,6 +2,17 @@
 
 Running notes between agents (Claude Code, Codex, Antigravity). Newest first.
 
+## 2026-12-07 — Antigravity (Sheet/table, flow-chart, and group figure support + Cambridge 21 update)
+
+- Added structured `table` (sheet/form), `flowchart`, and group-level `figure`
+  rendering to `assets/js/listening.mjs`, `assets/js/reading.mjs`, and
+  `assets/css/style.css` (zero inline styles, with inline `[[n]]` numbered blank
+  inputs inside cells and flow-chart boxes).
+- Updated live Cambridge IELTS 21 question sets in Cloudflare D1 (not committed
+  to git) so tables/forms render as real sheets, flow-charts render as boxed
+  arrow sequences, and pictures/maps/diagrams appear directly inline in their
+  corresponding question groups and Writing Task 1 prompts.
+
 ## 2026-12-06 — Antigravity (Autoplay Listening recordings sequentially on Start)
 
 - Sorted stored Listening recordings by Part order (`Part 1` → `Part 4`) in

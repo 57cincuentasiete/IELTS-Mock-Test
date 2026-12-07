@@ -2938,7 +2938,123 @@ body.in-exam #site-footer {
 }
 
 .gel-room .listening-figure {
-  margin: 12px 28px;
+  margin: 12px 28px 20px;
+}
+
+.gel-group .listening-figure,
+.q-group .listening-figure {
+  margin: 0 0 20px;
+}
+
+.gel-room .listening-figure img,
+.gel-writing-split .writing-figure img {
+  display: block;
+  max-width: min(100%, 720px);
+  height: auto;
+}
+
+.gel-sheet-title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1a1a;
+  text-align: center;
+}
+
+.gel-sheet-wrap {
+  overflow-x: auto;
+  margin: 0 0 16px;
+}
+
+.gel-sheet-table {
+  width: 100%;
+  max-width: 960px;
+  border-collapse: collapse;
+  background: #ffffff;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #222222;
+}
+
+.gel-sheet-table th,
+.gel-sheet-table td {
+  border: 1px solid #6e6e6e;
+  padding: 10px 14px;
+  vertical-align: top;
+  text-align: left;
+}
+
+.gel-sheet-table thead th {
+  background: #f5f5f5;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.gel-sheet-table .gel-sheet-strong {
+  font-weight: 700;
+}
+
+.gel-sheet-table .gel-sheet-subhead {
+  background: #f9f9f9;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.gel-sheet-table.gel-sheet-form {
+  border: 1px solid #6e6e6e;
+}
+
+.gel-sheet-table.gel-sheet-form td,
+.gel-sheet-table.gel-sheet-form th {
+  border: 0;
+  padding: 7px 14px;
+}
+
+.gel-sheet-table.gel-sheet-form .gel-sheet-subhead {
+  background: transparent;
+  padding-top: 14px;
+  font-size: 15px;
+}
+
+.gel-cell-p {
+  margin: 0;
+}
+
+.gel-cell-p + .gel-cell-p {
+  margin-top: 10px;
+}
+
+.gel-sheet-table .gel-gap-inline .answer-input,
+.gel-flowchart .gel-gap-inline .answer-input {
+  width: 145px;
+  height: 28px;
+  margin: 2px 4px;
+}
+
+.gel-flowchart {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 640px;
+  margin: 0 auto 16px;
+}
+
+.gel-flow-box {
+  border: 1px solid #6e6e6e;
+  background: #ffffff;
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #222222;
+}
+
+.gel-flow-arrow {
+  text-align: center;
+  font-size: 20px;
+  line-height: 1.2;
+  padding: 4px 0;
+  color: #333333;
+  user-select: none;
 }
 
 .gel-reading-body {

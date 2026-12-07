@@ -187,6 +187,59 @@ function multiCardHtml(exam, partIndex, questions, meta) {
   </article>`;
 }
 
+function renderReadingCellText(exam, raw) {
+  const escaped = esc(raw || "");
+  const withBlanks = escaped.replace(/\[\[(\d+)\]\]/g, (_, numStr) => {
+    const n = Number(numStr);
+    const value = exam.answers[n] === undefined ? "" : String(exam.answers[n]);
+    const current = n === exam.currentQuestion ? " current" : "";
+    const input = `<input type="text" class="answer-input" autocomplete="off" data-q-input="${n}" placeholder="${n}" value="${esc(value)}" aria-label="Answer for question ${n}">`;
+    return `<span id="q-slot-${n}" class="gel-q-gap gel-gap-inline${current}" data-q="${n}" data-qnum="${n}">${input}</span>`;
+  });
+  return withBlanks
+    .split(/\n{2,}/)
+    .map((para) => `<p class="gel-cell-p">${para.replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+
+function readingTableHtml(exam, group) {
+  const tbl = group.table || {};
+  const title = tbl.title ? `<h3 class="gel-sheet-title">${esc(tbl.title)}</h3>` : "";
+  const thead =
+    Array.isArray(tbl.headers) && tbl.headers.length
+      ? `<thead><tr>${tbl.headers.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`
+      : "";
+  const rows = (tbl.rows || [])
+    .map((row) => {
+      const cells = (Array.isArray(row) ? row : []).map((cell) => {
+        const obj = cell && typeof cell === "object" ? cell : { text: cell };
+        const tag = obj.header ? "th" : "td";
+        const colspan = obj.colspan > 1 ? ` colspan="${Number(obj.colspan)}"` : "";
+        const cls = obj.subheading
+          ? ' class="gel-sheet-subhead"'
+          : obj.strong
+            ? ' class="gel-sheet-strong"'
+            : "";
+        return `<${tag}${colspan}${cls}>${renderReadingCellText(exam, obj.text)}</${tag}>`;
+      });
+      return `<tr>${cells.join("")}</tr>`;
+    })
+    .join("");
+  const sheetClass = tbl.borderless ? "gel-sheet-table gel-sheet-form" : "gel-sheet-table";
+  return `${title}<div class="gel-sheet-wrap"><table class="${sheetClass}">${thead}<tbody>${rows}</tbody></table></div>`;
+}
+
+function readingFlowchartHtml(exam, group) {
+  const fc = group.flowchart || {};
+  const title = fc.title ? `<h3 class="gel-sheet-title">${esc(fc.title)}</h3>` : "";
+  const steps = (fc.steps || []).map((step) => {
+    const text = step && typeof step === "object" ? step.text : step;
+    return `<div class="gel-flow-box">${renderReadingCellText(exam, text)}</div>`;
+  });
+  const body = steps.join('<div class="gel-flow-arrow" aria-hidden="true">&#8595;</div>');
+  return `${title}<div class="gel-flowchart">${body}</div>`;
+}
+
 export function renderReadingQuestionsHtml(exam, part) {
   const cpart =
     exam.content && exam.content.parts && exam.content.parts.find((p) => p.index === part.index);
@@ -202,11 +255,33 @@ export function renderReadingQuestionsHtml(exam, part) {
     nums.forEach((n) => defined.add(n));
 
     const heading = gelRange(group.heading || `Questions ${nums[0]} - ${nums[nums.length - 1]}`);
+    const groupFigure = group.figure
+      ? `<figure class="listening-figure"><img src="${esc(group.figure)}" alt="${esc(group.figureAlt || "Reading diagram")}"></figure>`
+      : "";
+    if (group.type === "table" && group.table) {
+      blocks.push(`<section class="q-group" data-group-type="table">
+        <h4 class="q-group-heading">${esc(heading)}</h4>
+        ${group.instruction ? `<p class="q-group-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+        ${groupFigure}
+        ${readingTableHtml(exam, group)}
+      </section>`);
+      continue;
+    }
+    if (group.type === "flowchart" && group.flowchart) {
+      blocks.push(`<section class="q-group" data-group-type="flowchart">
+        <h4 class="q-group-heading">${esc(heading)}</h4>
+        ${group.instruction ? `<p class="q-group-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+        ${groupFigure}
+        ${readingFlowchartHtml(exam, group)}
+      </section>`);
+      continue;
+    }
     const multi = multiSelectMeta(group, groupQs);
     if (multi) {
       blocks.push(`<section class="q-group" data-group-type="multi">
         <h4 class="q-group-heading">${esc(heading)}</h4>
         ${group.instruction ? `<p class="q-group-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+        ${groupFigure}
         ${multiCardHtml(exam, part.index, groupQs, multi)}
       </section>`);
       continue;
@@ -218,6 +293,7 @@ export function renderReadingQuestionsHtml(exam, part) {
     blocks.push(`<section class="q-group" data-group-type="${esc(group.type || "gap")}">
       <h4 class="q-group-heading">${esc(heading)}</h4>
       ${group.instruction ? `<p class="q-group-instruction">${formatInstruction(group.instruction)}</p>` : ""}
+      ${groupFigure}
       ${cards}
     </section>`);
   }
